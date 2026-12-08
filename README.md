@@ -203,6 +203,10 @@ Todo en planes gratuitos (CR-006): **Neon** (PostgreSQL), **Render** (API) y **V
 - **Contingencia sin internet (R-07):** planilla imprimible y registro diferido con la fecha real hasta 7 días atrás. Procedimiento en [`docs/contingencia.md`](docs/contingencia.md).
 - **Indicadores:** tablero por periodo (préstamos por mes, tasa de devoluciones tardías, obras y categorías más pedidas, uso de la colección, lectores más activos) exportable a Excel.
 
+## Catálogo público (ADR-023)
+
+En **`/consulta`** cualquier estudiante busca un libro y ve si está disponible, sin iniciar sesión. Solo muestra datos del libro y conteos de ejemplares; nunca códigos ni datos de lectores. Límite: 120 consultas por minuto e IP.
+
 ## Matriz de permisos (ST-08)
 
 Toda ruta exige access token salvo las marcadas con `@Public()`. Sin token o con token vencido → **401**; con un rol no permitido → **403**.
@@ -210,6 +214,7 @@ Toda ruta exige access token salvo las marcadas con `@Public()`. Sin token o con
 | Módulo / endpoints                                                                                                                                                                                     | Público | Administrador | Bibliotecario |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------- | ------------- |
 | `GET /health`, `/api/docs`                                                                                                                                                                             | ✔       | ✔             | ✔             |
+| Catálogo público: `GET /publico/catalogo`, `/publico/catalogo/categorias` (ADR-023; máx. 120 consultas por minuto e IP)                                                                                | ✔       | ✔             | ✔             |
 | Auth: `POST /auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout` (login y Google: máx. 10 intentos por minuto e IP)                                                                           | ✔       | ✔             | ✔             |
 | Auth: `GET /auth/me`                                                                                                                                                                                   | ✘       | ✔             | ✔             |
 | Usuarios y roles: `GET /usuarios`, `POST /usuarios`, `PATCH /usuarios/:id` (HU-021)                                                                                                                    | ✘       | ✔             | ✘             |
