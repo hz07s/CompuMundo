@@ -175,7 +175,7 @@ Todo en planes gratuitos (CR-006): **Neon** (PostgreSQL), **Render** (API) y **V
    | `CORS_ORIGIN`                       | URL del frontend en Vercel (`https://compu-mundo.vercel.app`); se toleran la `/` final y una ruta copiada |
    | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | credenciales del Administrador inicial (seed)                                                             |
 
-   `JWT_SECRET` lo genera Render; `NODE_ENV=production` y `DATABASE_SSL=true` vienen en el Blueprint. No definir vacías las variables de Google.
+   `JWT_SECRET` lo genera Render; `NODE_ENV=production` y `DATABASE_SSL=true` vienen en el Blueprint. No definir vacías las variables de Google. `TRUST_PROXY_HOPS=2` indica los dos proxies que Render pone delante (Cloudflare y su balanceador); sin él, el límite de intentos de login no distingue a los clientes.
 
 3. Las migraciones y el seed (idempotentes) se ejecutan al arrancar, porque el plan free no tiene _pre-deploy_.
 
