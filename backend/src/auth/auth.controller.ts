@@ -7,6 +7,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -16,8 +17,10 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants';
 import { AuthService } from './auth.service';
@@ -48,6 +51,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -59,6 +63,9 @@ export class AuthController {
   @ApiUnauthorizedResponse({
     description: 'Credenciales incorrectas o usuario inactivo',
   })
+  @ApiTooManyRequestsResponse({
+    description: 'Más de 10 intentos por minuto desde la misma IP (RNF-03)',
+  })
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -68,6 +75,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(ThrottlerGuard)
   @Post('google')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
