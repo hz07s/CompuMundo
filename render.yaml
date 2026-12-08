@@ -1,0 +1,32 @@
+# Blueprint de Render para la API (CR-006: despliegue en planes gratuitos).
+# Base de datos: Neon (PostgreSQL gratuito que no expira). Frontend: Vercel.
+# El plan free de Render no ofrece preDeployCommand, así que las migraciones
+# y el seed (ambos idempotentes) se ejecutan al arrancar.
+services:
+  - type: web
+    name: compumundo-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    # NODE_ENV=production omitiría las devDependencies que necesita `nest build`.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run migration:run:prod && npm run seed:prod && npm run start:prod
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

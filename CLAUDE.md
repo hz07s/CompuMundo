@@ -23,7 +23,7 @@ npm run format:check              # Prettier
 npm test                          # unitarias (src/**/*.spec.ts)
 npx jest src/prestamos/morosidad.service.spec.ts      # un archivo
 npx jest -t "HU-001 #2"                                # por nombre de prueba
-npm run test:cov                  # cobertura: falla bajo 70 % global u 85 % en src/auth
+npm run test:cov                  # cobertura: falla bajo 75 % global u 85 % en el código crítico
 npm run test:e2e                  # e2e (test/*.e2e-spec.ts) en la BD <bd>_test, necesita PostgreSQL arriba
 npx jest --config ./test/jest-e2e.json --runInBand test/prestamos.e2e-spec.ts   # un e2e
 npm run migration:generate -- src/database/migrations/NombreCambio

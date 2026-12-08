@@ -24,6 +24,6 @@ Hallazgos de la revisión de cierre (rama `fix/cierre-sprint-3`) que **no** se c
 | D-04 | Resuelto | `<caption>` y `scope="col"` en la tabla del reporte. |
 | D-05 | Resuelto | Desempate por código del ejemplar en `ReportesService.morosidad()`. |
 | D-06 | Resuelto | Los e2e usan su propia BD (`DATABASE_URL_TEST` o `<bd>_test`, creada por `test/global-setup.ts`); e2e de HU-006 #5 en `reportes-vacio.e2e-spec.ts`. |
-| D-07 | **Pendiente del PO** | `docs/decisiones.md` documenta la excepción a DoD-7; solo se implementa si el PO la pide en la Review 3. |
+| D-07 | **Resuelto (Sprint 4)** | El marcado automático deja `actualizadoPor = NULL` (proceso automático) y `actualizadoEn` con el momento; ver `docs/decisiones.md`. |
 | D-08 | Resuelto | `@nestjs/schedule` v12 con transformación en Jest ([ADR-019](adr/ADR-019-nestjs-schedule-esm.md)). |
 | D-09 | Resuelto | Cast a `ArrayBuffer`; el CI ahora corre `npm run typecheck`, que incluye `test/`. |
