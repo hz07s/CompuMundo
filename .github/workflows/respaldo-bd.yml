@@ -1,0 +1,79 @@
+# Respaldo diario de la base de producción (ADR-021).
+#
+# pg_dump de Neon → cifrado con AES-256 (gpg) → artefacto del workflow por 30 días.
+# El repositorio es público: el respaldo SIEMPRE se cifra antes de subirlo,
+# porque contiene datos personales de lectores (Ley 29733).
+#
+# Secretos del repositorio (Settings → Secrets and variables → Actions):
+#   NEON_DATABASE_URL   cadena de conexión directa de Neon (la misma de Render)
+#   RESPALDO_CLAVE      frase larga para cifrar; guardarla también fuera de GitHub
+#
+# Restaurar: ver docs/respaldos.md.
+name: Respaldo de la base de datos
+
+on:
+  schedule:
+    # 00:30 en Lima (05:30 UTC), después del marcado de vencidos de las 00:05.
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo-bd
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verificar secretos
+        id: secretos
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          if [ -z "$NEON_DATABASE_URL" ] || [ -z "$RESPALDO_CLAVE" ]; then
+            echo "::warning::Faltan NEON_DATABASE_URL o RESPALDO_CLAVE; no se hace el respaldo."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar cliente de PostgreSQL 18 (sirve para servidores 18 o anteriores)
+        if: steps.secretos.outputs.listo == 'true'
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          /usr/lib/postgresql/18/bin/pg_dump --version
+
+      - name: Volcar y cifrar
+        if: steps.secretos.outputs.listo == 'true'
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          archivo="cedis-$(TZ=America/Lima date +%F).dump.gpg"
+          /usr/lib/postgresql/18/bin/pg_dump "$NEON_DATABASE_URL" \
+            --format=custom --no-owner --no-privileges \
+            | gpg --batch --yes --pinentry-mode loopback \
+                  --symmetric --cipher-algo AES256 \
+                  --passphrase-fd 3 3<<<"$RESPALDO_CLAVE" --output "$archivo"
+          # Un volcado vacío o truncado no debe pasar como respaldo válido.
+          test "$(stat -c %s "$archivo")" -gt 1024
+          echo "ARCHIVO=$archivo" >> "$GITHUB_ENV"
+          ls -lh "$archivo"
+
+      - name: Guardar el respaldo cifrado
+        if: steps.secretos.outputs.listo == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 30
+          if-no-files-found: error
