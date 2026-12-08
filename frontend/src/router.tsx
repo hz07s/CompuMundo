@@ -4,6 +4,7 @@ import InicioPorRol from './features/auth/InicioPorRol'
 import ProtectedRoute from './features/auth/ProtectedRoute'
 import { ROLES_POR_RUTA, RUTAS } from './features/auth/rutas'
 import AccesoDenegadoPage from './pages/AccesoDenegadoPage'
+import RespaldosPage from './pages/admin/RespaldosPage'
 import UsuariosPage from './pages/admin/UsuariosPage'
 import CatalogoPage from './pages/CatalogoPage'
 import DevolucionPage from './pages/DevolucionPage'
@@ -27,6 +28,10 @@ export const rutas: RouteObject[] = [
           {
             element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.usuarios]} />,
             children: [{ path: RUTAS.usuarios, element: <UsuariosPage /> }],
+          },
+          {
+            element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.respaldos]} />,
+            children: [{ path: RUTAS.respaldos, element: <RespaldosPage /> }],
           },
           {
             element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.catalogo]} />,

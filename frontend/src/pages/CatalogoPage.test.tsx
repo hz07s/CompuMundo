@@ -43,6 +43,7 @@ describe('CatalogoPage (HU-002)', () => {
       page: 1,
       limit: 10,
     })
+    vi.mocked(obrasApi.categorias).mockResolvedValue(['Matemáticas'])
   })
 
   async function llenar(
@@ -235,6 +236,13 @@ describe('CatalogoPage (HU-002)', () => {
     expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
-    await waitFor(() => expect(obrasApi.listar).toHaveBeenLastCalledWith(2, 10))
+    await waitFor(() =>
+      expect(obrasApi.listar).toHaveBeenLastCalledWith({
+        page: 2,
+        limit: 10,
+        q: '',
+        categoria: '',
+      }),
+    )
   })
 })

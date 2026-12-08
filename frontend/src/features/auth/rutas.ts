@@ -4,6 +4,7 @@ export const RUTAS = {
   login: '/login',
   accesoDenegado: '/acceso-denegado',
   usuarios: '/admin/usuarios',
+  respaldos: '/admin/respaldos',
   catalogo: '/catalogo',
   lectores: '/lectores',
   prestamos: '/prestamos',
@@ -21,6 +22,7 @@ export const INICIO_POR_ROL: Record<Rol, string> = {
 /** Roles permitidos por módulo. La tabla de rutas y el login usan la misma fuente. */
 export const ROLES_POR_RUTA: Record<string, Rol[]> = {
   [RUTAS.usuarios]: ['ADMINISTRADOR'],
+  [RUTAS.respaldos]: ['ADMINISTRADOR'],
   [RUTAS.catalogo]: ['BIBLIOTECARIO'],
   [RUTAS.lectores]: ['BIBLIOTECARIO'],
   // Antes que /prestamos: puedeEntrar toma la primera coincidencia por prefijo.

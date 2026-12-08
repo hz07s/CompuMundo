@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -17,12 +18,14 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { UsuarioAutenticado } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UsuarioActual } from '../auth/decorators/usuario-actual.decorator';
+import { CONTENT_TYPE_XLSX } from '../common/utils/excel';
 import { Rol } from '../usuarios/rol.enum';
 import { ConsultaPrestamosService } from './consulta-prestamos.service';
 import {
@@ -36,6 +39,8 @@ import {
   PrestamoActivoDto,
   PrestamoResponseDto,
 } from './dto/prestamo.dto';
+import { hoyEnLima } from './dias-habiles.service';
+import { generarExcelHistorial } from './exportacion-historial';
 import { PrestamosService } from './prestamos.service';
 
 @ApiTags('prestamos')
@@ -48,6 +53,26 @@ export class PrestamosController {
     private readonly prestamos: PrestamosService,
     private readonly consulta: ConsultaPrestamosService,
   ) {}
+
+  @Get('exportacion.xlsx')
+  @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
+  @ApiOperation({
+    summary: 'Exportar el historial filtrado a Excel (HU-008)',
+    description:
+      'Mismos filtros que GET /prestamos (sin paginación). DNI enmascarado.',
+  })
+  @ApiProduces(CONTENT_TYPE_XLSX)
+  @ApiOkResponse({ description: 'Archivo .xlsx' })
+  @ApiBadRequestResponse({ description: 'Filtros inválidos' })
+  async exportar(
+    @Query() filtros: ConsultarPrestamosDto,
+  ): Promise<StreamableFile> {
+    const filas = await this.consulta.exportar(filtros);
+    return new StreamableFile(await generarExcelHistorial(filas), {
+      type: CONTENT_TYPE_XLSX,
+      disposition: `attachment; filename="prestamos-${hoyEnLima()}.xlsx"`,
+    });
+  }
 
   @Get()
   @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)

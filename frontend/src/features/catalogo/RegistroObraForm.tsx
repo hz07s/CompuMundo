@@ -24,10 +24,15 @@ const VACIO: FormularioObra = {
 
 interface Props {
   onRegistrada: (obra: ObraDetalle) => void
+  /** Categorías en uso, sugeridas al escribir para no crear variantes. */
+  categorias?: string[]
 }
 
 /** Formulario de alta de obra y ejemplares (HU-002). */
-export default function RegistroObraForm({ onRegistrada }: Props) {
+export default function RegistroObraForm({
+  onRegistrada,
+  categorias = [],
+}: Props) {
   const [form, setForm] = useState<FormularioObra>(VACIO)
   const [errores, setErrores] = useState<ErroresObra>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
@@ -115,7 +120,14 @@ export default function RegistroObraForm({ onRegistrada }: Props) {
         value={form.categoria}
         onChange={(e) => cambiar('categoria', e.target.value)}
         maxLength={100}
+        list="categorias-registro"
+        autoComplete="off"
       />
+      <datalist id="categorias-registro">
+        {categorias.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       {error('categoria')}
 
       <fieldset className="autores" aria-describedby="error-autores">

@@ -7,6 +7,7 @@ import {
   type PrestamosPaginados,
 } from '../features/prestamos/types'
 import { normalizarError } from '../services/apiError'
+import { guardarArchivo, hoyLima, obtenerArchivo } from '../services/descargas'
 
 const POR_PAGINA = 15
 const ESTADOS = Object.keys(NOMBRE_ESTADO_PRESTAMO) as EstadoPrestamo[]
@@ -37,6 +38,7 @@ export default function HistorialPrestamosPage() {
   const [error, setError] = useState<string | null>(null)
   const [errorFechas, setErrorFechas] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  const [exportando, setExportando] = useState(false)
 
   useEffect(() => {
     let vigente = true
@@ -67,6 +69,22 @@ export default function HistorialPrestamosPage() {
     setFiltros({ ...form, q: form.q.trim() })
   }
 
+  /** Exporta lo que se ve en pantalla: los filtros aplicados, sin paginar. */
+  async function exportar() {
+    setError(null)
+    setExportando(true)
+    try {
+      const blob = await obtenerArchivo('/prestamos/exportacion.xlsx', {
+        ...filtros,
+      })
+      guardarArchivo(blob, `prestamos-${hoyLima()}.xlsx`)
+    } catch (e) {
+      setError(normalizarError(e).mensaje)
+    } finally {
+      setExportando(false)
+    }
+  }
+
   function limpiar() {
     setForm(SIN_FILTROS)
     setErrorFechas(null)
@@ -81,11 +99,23 @@ export default function HistorialPrestamosPage() {
 
   return (
     <main className="page">
-      <h1>Historial de préstamos</h1>
-      <p className="subtitulo">
-        Consulte los préstamos registrados. Los vencidos se actualizan al
-        consultar y el DNI del lector se muestra enmascarado.
-      </p>
+      <div className="encabezado-pagina">
+        <div>
+          <h1>Historial de préstamos</h1>
+          <p className="subtitulo">
+            Consulte los préstamos registrados. Los vencidos se actualizan al
+            consultar y el DNI del lector se muestra enmascarado.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="boton-secundario"
+          onClick={() => void exportar()}
+          disabled={exportando || !resultado?.total}
+        >
+          {exportando ? 'Exportando…' : 'Exportar a Excel'}
+        </button>
+      </div>
 
       <form className="filtros" role="search" onSubmit={buscar} noValidate>
         <div>

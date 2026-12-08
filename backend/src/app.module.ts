@@ -11,6 +11,7 @@ import { HealthModule } from './health/health.module';
 import { LectoresModule } from './lectores/lectores.module';
 import { PrestamosModule } from './prestamos/prestamos.module';
 import { ReportesModule } from './reportes/reportes.module';
+import { RespaldosModule } from './respaldos/respaldos.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
@@ -36,6 +37,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
     LectoresModule,
     PrestamosModule,
     ReportesModule,
+    RespaldosModule,
     UsuariosModule,
   ],
 })

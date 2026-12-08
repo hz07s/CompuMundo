@@ -7,8 +7,7 @@ import {
   TITULO_MOROSIDAD,
 } from './columnas';
 
-export const CONTENT_TYPE_XLSX =
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export { CONTENT_TYPE_XLSX } from '../../common/utils/excel';
 
 /** HU-006 #2: genera el .xlsx con el mismo contenido que la pantalla. */
 export async function generarExcelMorosidad(

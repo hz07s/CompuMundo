@@ -12,6 +12,8 @@ import { EstadoPrestamo, Prestamo } from './entities/prestamo.entity';
 import { VencidosService } from './vencidos.service';
 
 const MS_POR_DIA = 86_400_000;
+/** Tope de filas de la exportación (un año escolar tiene ~1 000 préstamos). */
+export const MAX_FILAS_EXPORTACION = 50_000;
 
 function diasEntre(desde: string, hasta: string): number {
   return Math.round(
@@ -42,18 +44,50 @@ export class ConsultaPrestamosService {
     { estado, q, desde, hasta, page, limit, skip }: ConsultarPrestamosDto,
     ahora: Date = new Date(),
   ): Promise<PrestamosPaginadosDto> {
-    if (desde && hasta && desde > hasta) {
-      throw new BadRequestException({
-        error: 'Bad Request',
-        message: 'Datos inválidos',
-        errors: {
-          hasta: ['La fecha final no puede ser anterior a la fecha inicial'],
-        },
-      });
-    }
+    this.validarRango(desde, hasta);
     await this.vencidos.marcar(ahora);
     const hoy = hoyEnLima(ahora);
+    const [prestamos, total] = await this.construirConsulta({
+      estado,
+      q,
+      desde,
+      hasta,
+    })
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
 
+    return {
+      data: prestamos.map((p) => this.aListado(p, hoy)),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  /**
+   * Todos los préstamos que cumplen los filtros, para exportarlos a Excel.
+   * Mismo orden y mismos datos que la consulta en pantalla.
+   */
+  async exportar(
+    filtros: Pick<ConsultarPrestamosDto, 'estado' | 'q' | 'desde' | 'hasta'>,
+    ahora: Date = new Date(),
+  ): Promise<PrestamoListadoDto[]> {
+    this.validarRango(filtros.desde, filtros.hasta);
+    await this.vencidos.marcar(ahora);
+    const hoy = hoyEnLima(ahora);
+    const prestamos = await this.construirConsulta(filtros)
+      .take(MAX_FILAS_EXPORTACION)
+      .getMany();
+    return prestamos.map((p) => this.aListado(p, hoy));
+  }
+
+  private construirConsulta({
+    estado,
+    q,
+    desde,
+    hasta,
+  }: Pick<ConsultarPrestamosDto, 'estado' | 'q' | 'desde' | 'hasta'>) {
     const consulta = this.prestamos
       .createQueryBuilder('p')
       .innerJoinAndSelect('p.ejemplar', 'e')
@@ -79,20 +113,22 @@ export class ConsultaPrestamosService {
         );
       }
     }
-    const [prestamos, total] = await consulta
+    return consulta
       .orderBy('p.fecha_prestamo', 'DESC')
       .addOrderBy('p.creado_en', 'DESC')
-      .addOrderBy('p.id', 'ASC')
-      .skip(skip)
-      .take(limit)
-      .getManyAndCount();
+      .addOrderBy('p.id', 'ASC');
+  }
 
-    return {
-      data: prestamos.map((p) => this.aListado(p, hoy)),
-      total,
-      page,
-      limit,
-    };
+  private validarRango(desde?: string, hasta?: string): void {
+    if (desde && hasta && desde > hasta) {
+      throw new BadRequestException({
+        error: 'Bad Request',
+        message: 'Datos inválidos',
+        errors: {
+          hasta: ['La fecha final no puede ser anterior a la fecha inicial'],
+        },
+      });
+    }
   }
 
   private aListado(p: Prestamo, hoy: string): PrestamoListadoDto {

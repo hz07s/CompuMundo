@@ -1,6 +1,10 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, EntityManager, Repository } from 'typeorm';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { ConsultarObrasDto } from './dto/consultar-obras.dto';
 import { Rol } from '../usuarios/rol.enum';
 import { Ejemplar, EstadoEjemplar } from './entities/ejemplar.entity';
 import { Obra } from './entities/obra.entity';
@@ -32,8 +36,29 @@ describe('ObrasService', () => {
     existsBy: jest.Mock;
     update: jest.Mock;
   };
-  let obras: { findOneBy: jest.Mock; findAndCount: jest.Mock };
-  let ejemplares: { find: jest.Mock; createQueryBuilder: jest.Mock };
+  let obras: {
+    findOneBy: jest.Mock;
+    find: jest.Mock;
+    update: jest.Mock;
+    createQueryBuilder: jest.Mock;
+  };
+  let listado: {
+    where: jest.Mock;
+    andWhere: jest.Mock;
+    orderBy: jest.Mock;
+    addOrderBy: jest.Mock;
+    skip: jest.Mock;
+    take: jest.Mock;
+    select: jest.Mock;
+    getManyAndCount: jest.Mock;
+    getRawMany: jest.Mock;
+  };
+  let ejemplares: {
+    find: jest.Mock;
+    findOneBy: jest.Mock;
+    update: jest.Mock;
+    createQueryBuilder: jest.Mock;
+  };
   let conteos: Array<{ obraId: string; total: string; disponibles: string }>;
   let codigos: { reservar: jest.Mock };
   let service: ObrasService;
@@ -62,9 +87,22 @@ describe('ObrasService', () => {
       groupBy: jest.fn().mockReturnThis(),
       getRawMany: jest.fn(() => Promise.resolve(conteos)),
     };
+    listado = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[obra], 1]),
+      getRawMany: jest.fn().mockResolvedValue([]),
+    };
     obras = {
       findOneBy: jest.fn().mockResolvedValue(obra),
-      findAndCount: jest.fn().mockResolvedValue([[obra], 1]),
+      find: jest.fn().mockResolvedValue([obra]),
+      update: jest.fn(),
+      createQueryBuilder: jest.fn(() => listado),
     };
     ejemplares = {
       find: jest.fn().mockResolvedValue([
@@ -74,6 +112,8 @@ describe('ObrasService', () => {
           estado: EstadoEjemplar.DISPONIBLE,
         },
       ]),
+      findOneBy: jest.fn(),
+      update: jest.fn(),
       createQueryBuilder: jest.fn(() => qb),
     };
     codigos = {
@@ -184,16 +224,16 @@ describe('ObrasService', () => {
   });
 
   it('lista paginado con conteos por obra', async () => {
-    const query = Object.assign(new PaginationQueryDto(), {
+    const query = Object.assign(new ConsultarObrasDto(), {
       page: 2,
       limit: 10,
     });
 
     const resultado = await service.listar(query);
 
-    expect(obras.findAndCount).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 10, take: 10 }),
-    );
+    expect(listado.skip).toHaveBeenCalledWith(10);
+    expect(listado.take).toHaveBeenCalledWith(10);
+    expect(listado.andWhere).not.toHaveBeenCalled();
     expect(resultado).toMatchObject({
       total: 1,
       page: 2,
@@ -203,14 +243,145 @@ describe('ObrasService', () => {
   });
 
   it('una página vacía no consulta conteos', async () => {
-    obras.findAndCount.mockResolvedValue([[], 0]);
+    listado.getManyAndCount.mockResolvedValue([[], 0]);
 
     await expect(
-      service.listar(new PaginationQueryDto()),
+      service.listar(new ConsultarObrasDto()),
     ).resolves.toMatchObject({
       data: [],
       total: 0,
     });
     expect(ejemplares.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  it('busca sin tildes ni comodines y filtra por categoría', async () => {
+    await service.listar(
+      Object.assign(new ConsultarObrasDto(), {
+        q: 'Ríos_100%',
+        categoria: 'Literatura peruana',
+      }),
+    );
+
+    expect(listado.andWhere).toHaveBeenCalledWith('o.categoria = :categoria', {
+      categoria: 'Literatura peruana',
+    });
+    expect(listado.andWhere).toHaveBeenCalledWith(expect.anything(), {
+      patron: '%rios\\_100\\%%',
+      codigo: 'RÍOS_100%',
+    });
+  });
+
+  it('lista las categorías en uso', async () => {
+    listado.getRawMany.mockResolvedValue([
+      { categoria: 'Informática' },
+      { categoria: 'Matemática' },
+    ]);
+
+    await expect(service.categorias()).resolves.toEqual([
+      'Informática',
+      'Matemática',
+    ]);
+  });
+
+  describe('corregir una obra', () => {
+    const ahora = new Date('2026-12-09T15:00:00Z');
+
+    it('actualiza solo los campos enviados y registra quién la modificó', async () => {
+      await service.actualizar(
+        'o-1',
+        {
+          titulo: 'Cálculo de una variable',
+          volumen: null as unknown as number,
+        },
+        usuario,
+        ahora,
+      );
+
+      expect(obras.update).toHaveBeenCalledWith('o-1', {
+        titulo: 'Cálculo de una variable',
+        volumen: null,
+        fechaPublicacion: '2012-01-15',
+        anioEdicion: 2012,
+        actualizadoPor: 'u-1',
+      });
+    });
+
+    it('rechaza una edición anterior a la publicación', async () => {
+      await expect(
+        service.actualizar('o-1', { anioEdicion: 2000 }, usuario, ahora),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(obras.update).not.toHaveBeenCalled();
+    });
+
+    it('una obra inexistente responde 404', async () => {
+      obras.findOneBy.mockResolvedValue(null);
+
+      await expect(
+        service.actualizar('x', { titulo: 'X' }, usuario, ahora),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('baja de un ejemplar (RNF-07)', () => {
+    it('da de baja un ejemplar disponible', async () => {
+      ejemplares.findOneBy.mockResolvedValue({
+        id: 'e-1',
+        codigo: 'CEDIS-2026-000001',
+        estado: EstadoEjemplar.DISPONIBLE,
+      });
+
+      await service.darDeBajaEjemplar('o-1', 'e-1', usuario);
+
+      expect(ejemplares.update).toHaveBeenCalledWith('e-1', {
+        activo: false,
+        actualizadoPor: 'u-1',
+      });
+    });
+
+    it('no da de baja un ejemplar prestado', async () => {
+      ejemplares.findOneBy.mockResolvedValue({
+        id: 'e-1',
+        codigo: 'CEDIS-2026-000001',
+        estado: EstadoEjemplar.PRESTADO,
+      });
+
+      await expect(
+        service.darDeBajaEjemplar('o-1', 'e-1', usuario),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(ejemplares.update).not.toHaveBeenCalled();
+    });
+
+    it('un ejemplar inexistente responde 404', async () => {
+      ejemplares.findOneBy.mockResolvedValue(null);
+
+      await expect(
+        service.darDeBajaEjemplar('o-1', 'x', usuario),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  it('prepara el catálogo para exportar con disponibilidad y ejemplares', async () => {
+    ejemplares.find.mockResolvedValue([
+      {
+        codigo: 'CEDIS-2026-000001',
+        estado: EstadoEjemplar.PRESTADO,
+        creadoEn: new Date('2026-03-02'),
+        obra,
+      },
+    ]);
+
+    const datos = await service.datosExportacion();
+
+    expect(datos.obras).toEqual([
+      expect.objectContaining({ titulo: 'Cálculo', total: 3, disponibles: 2 }),
+    ]);
+    expect(datos.ejemplares).toEqual([
+      expect.objectContaining({
+        codigo: 'CEDIS-2026-000001',
+        titulo: 'Cálculo',
+        volumen: 2,
+        estado: 'PRESTADO',
+      }),
+    ]);
   });
 });

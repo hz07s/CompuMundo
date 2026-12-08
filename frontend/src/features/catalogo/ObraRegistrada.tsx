@@ -1,3 +1,4 @@
+import { imprimirEtiquetas } from './etiquetas'
 import type { ObraDetalle } from './types'
 
 /** Resultado del alta: códigos generados y disponibilidad (HU-002 #1). */
@@ -22,6 +23,21 @@ export default function ObraRegistrada({ obra }: { obra: ObraDetalle }) {
           </li>
         ))}
       </ul>
+      <button
+        type="button"
+        className="boton-secundario"
+        onClick={() =>
+          imprimirEtiquetas(
+            obra.ejemplares.map((e) => ({
+              codigo: e.codigo,
+              titulo: obra.titulo,
+              volumen: obra.volumen,
+            })),
+          )
+        }
+      >
+        Imprimir etiquetas
+      </button>
     </section>
   )
 }
