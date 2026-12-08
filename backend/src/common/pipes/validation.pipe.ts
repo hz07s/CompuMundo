@@ -4,6 +4,8 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 
+export const CAMPO_NO_PERMITIDO = 'Este campo no está permitido';
+
 /**
  * Aplana los errores de class-validator a { campo: [mensajes] }, en el orden
  * en que están declarados los decoradores (class-validator los da al revés).
@@ -15,7 +17,14 @@ export function toFieldErrors(
 ): Record<string, string[]> {
   return validationErrors.reduce<Record<string, string[]>>((acc, err) => {
     const field = parent ? `${parent}.${err.property}` : err.property;
-    if (err.constraints) acc[field] = Object.values(err.constraints).reverse();
+    if (err.constraints) {
+      // forbidNonWhitelisted: class-validator lo informa en inglés.
+      acc[field] = Object.entries(err.constraints)
+        .map(([regla, mensaje]) =>
+          regla === 'whitelistValidation' ? CAMPO_NO_PERMITIDO : mensaje,
+        )
+        .reverse();
+    }
     if (err.children?.length) {
       Object.assign(acc, toFieldErrors(err.children, field));
     }

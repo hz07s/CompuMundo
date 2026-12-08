@@ -3,14 +3,15 @@ import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class LoginDto {
   @ApiProperty({ example: 'admin' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
+  @IsNotEmpty({ message: 'El usuario es obligatorio' })
+  @IsString({ message: 'El usuario debe ser texto' })
+  @MaxLength(50, { message: 'El usuario admite hasta 50 caracteres' })
   nombreUsuario!: string;
 
   @ApiProperty({ example: 'cambia-esta-clave' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(72) // límite de bytes que Bcrypt considera
+  @IsNotEmpty({ message: 'La contraseña es obligatoria' })
+  @IsString({ message: 'La contraseña debe ser texto' })
+  // Límite de bytes que Bcrypt considera.
+  @MaxLength(72, { message: 'La contraseña admite hasta 72 caracteres' })
   password!: string;
 }

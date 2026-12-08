@@ -24,6 +24,11 @@ import type { UsuarioAutenticado } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UsuarioActual } from '../auth/decorators/usuario-actual.decorator';
 import { Rol } from '../usuarios/rol.enum';
+import { ConsultaPrestamosService } from './consulta-prestamos.service';
+import {
+  ConsultarPrestamosDto,
+  PrestamosPaginadosDto,
+} from './dto/consultar-prestamos.dto';
 import {
   BuscarPrestamoActivoQueryDto,
   CrearPrestamoDto,
@@ -39,7 +44,28 @@ import { PrestamosService } from './prestamos.service';
 @Roles(Rol.BIBLIOTECARIO)
 @Controller('prestamos')
 export class PrestamosController {
-  constructor(private readonly prestamos: PrestamosService) {}
+  constructor(
+    private readonly prestamos: PrestamosService,
+    private readonly consulta: ConsultaPrestamosService,
+  ) {}
+
+  @Get()
+  @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
+  @ApiOperation({
+    summary: 'Consultar y filtrar préstamos (HU-008)',
+    description:
+      'Historial de préstamos, más recientes primero, paginado. Filtros: estado, rango de fechas del préstamo (`desde`/`hasta`, incluidas) y `q` (código del ejemplar, título, nombre del lector o últimos 4 dígitos del DNI). Marca antes los vencidos para que el estado esté al día. El DNI sale enmascarado.',
+  })
+  @ApiOkResponse({ type: PrestamosPaginadosDto })
+  @ApiBadRequestResponse({
+    description: 'Filtros inválidos o fecha final anterior a la inicial',
+  })
+  @ApiForbiddenResponse({ description: 'Rol sin permiso' })
+  consultar(
+    @Query() query: ConsultarPrestamosDto,
+  ): Promise<PrestamosPaginadosDto> {
+    return this.consulta.consultar(query);
+  }
 
   @Post()
   @ApiOperation({

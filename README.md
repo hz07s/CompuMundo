@@ -2,12 +2,12 @@
 
 Sistema de biblioteca del CEDIS. Monorepo con:
 
-| Carpeta | Stack | Despliegue |
-| --- | --- | --- |
-| [`backend/`](backend) | NestJS 11 · TypeScript estricto · TypeORM · PostgreSQL 16 · Jest | Railway |
-| [`frontend/`](frontend) | React 19 · Vite · React Router · Vitest | Vercel |
+| Carpeta                 | Stack                                                            | Despliegue    |
+| ----------------------- | ---------------------------------------------------------------- | ------------- |
+| [`backend/`](backend)   | NestJS 11 · TypeScript estricto · TypeORM · PostgreSQL 16 · Jest | Render + Neon |
+| [`frontend/`](frontend) | React 19 · Vite · React Router · Vitest                          | Vercel        |
 
-Sprint 1 «Plataforma, autenticación y catálogo»: T-001 + HU-001 + HU-002. Los supuestos adoptados están en [`docs/decisiones.md`](docs/decisiones.md).
+**Release 1.0** (Sprints 1 a 4): plataforma (T-001), autenticación con roles y Google (HU-001, HU-022), cuentas del personal (HU-021), catálogo (HU-002), lectores con DNI protegido (HU-003, HU-007, HU-009, HU-011), préstamos, devoluciones y morosidad (HU-004, HU-005, HU-008) y reporte de morosidad en Excel y PDF (HU-006). Los supuestos adoptados están en [`docs/decisiones.md`](docs/decisiones.md).
 
 ## Requisitos
 
@@ -45,28 +45,28 @@ Comprobaciones:
 
 ### Backend (`cd backend`)
 
-| Comando | Qué hace |
-| --- | --- |
-| `npm run start:dev` | API con recarga en caliente |
-| `npm run build` | Compila a `dist/` |
-| `npm run lint` / `npm run lint:ci` | ESLint (con `--fix` / sin warnings permitidos, como en CI) |
-| `npm run format` / `npm run format:check` | Prettier |
-| `npm test` | Pruebas unitarias |
-| `npm run test:cov` | Unitarias con cobertura; falla bajo 70 % global u 85 % en `src/auth` |
-| `npm run test:e2e` | Pruebas e2e (necesitan PostgreSQL arriba; usan la BD `compumundo_test`, que se crea sola) |
-| `npm run migration:generate -- src/database/migrations/NombreCambio` | Genera una migración a partir de las entidades |
-| `npm run migration:create -- src/database/migrations/NombreCambio` | Crea una migración vacía |
-| `npm run migration:run` / `npm run migration:revert` | Aplica / revierte la última migración |
-| `npm run seed` | Crea el Administrador inicial si no existe (idempotente) |
+| Comando                                                              | Qué hace                                                                                                                             |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run start:dev`                                                  | API con recarga en caliente                                                                                                          |
+| `npm run build`                                                      | Compila a `dist/`                                                                                                                    |
+| `npm run lint` / `npm run lint:ci`                                   | ESLint (con `--fix` / sin warnings permitidos, como en CI)                                                                           |
+| `npm run format` / `npm run format:check`                            | Prettier                                                                                                                             |
+| `npm test`                                                           | Pruebas unitarias                                                                                                                    |
+| `npm run test:cov`                                                   | Unitarias con cobertura; falla bajo 75 % global u 85 % en el código crítico (`auth`, `prestamos`, `reportes`, `lectores/validacion`) |
+| `npm run test:e2e`                                                   | Pruebas e2e (necesitan PostgreSQL arriba; usan la BD `compumundo_test`, que se crea sola)                                            |
+| `npm run migration:generate -- src/database/migrations/NombreCambio` | Genera una migración a partir de las entidades                                                                                       |
+| `npm run migration:create -- src/database/migrations/NombreCambio`   | Crea una migración vacía                                                                                                             |
+| `npm run migration:run` / `npm run migration:revert`                 | Aplica / revierte la última migración                                                                                                |
+| `npm run seed`                                                       | Crea el Administrador inicial si no existe (idempotente)                                                                             |
 
 ### Frontend (`cd frontend`)
 
-| Comando | Qué hace |
-| --- | --- |
-| `npm run dev` | Servidor de desarrollo de Vite |
+| Comando         | Qué hace                        |
+| --------------- | ------------------------------- |
+| `npm run dev`   | Servidor de desarrollo de Vite  |
 | `npm run build` | Typecheck + build de producción |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest |
+| `npm run lint`  | ESLint                          |
+| `npm test`      | Vitest                          |
 
 ## Estructura del backend
 
@@ -141,11 +141,11 @@ Tipos: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`, `ci`.
 - **Backend**: `npm ci` con caché → build → Prettier → ESLint → pruebas unitarias con cobertura → migraciones → e2e contra un PostgreSQL de servicio. El reporte de cobertura queda como artefacto `coverage-backend` y como resumen del job.
 - **Frontend**: `npm ci` → Prettier → ESLint → Vitest → build.
 
-Umbrales de cobertura: 70 % global (Jest) y 85 % en `src/auth` (`backend/scripts/check-coverage.mjs`). Para endurecer otra carpeta, agregarla en `THRESHOLDS` de ese script.
+Umbrales de cobertura: 75 % global (Jest); 85 % en `src/auth`, `src/prestamos`, `src/reportes` y `src/lectores/validacion`, y 70 % en el resto de módulos (`backend/scripts/check-coverage.mjs`). Para endurecer otra carpeta, agregarla en `THRESHOLDS` de ese script.
 
 ### Proteger `main` (una sola vez, tras crear el repo en GitHub)
 
-En GitHub: *Settings → Branches → Add rule* para `main` con «Require a pull request» (1 aprobación), «Require status checks» (los dos jobs de CI) e «Include administrators». O con el CLI de GitHub:
+En GitHub: _Settings → Branches → Add rule_ para `main` con «Require a pull request» (1 aprobación), «Require status checks» (los dos jobs de CI) e «Include administrators». O con el CLI de GitHub:
 
 ```bash
 ./scripts/proteger-main.sh <owner>/<repo>
@@ -153,48 +153,57 @@ En GitHub: *Settings → Branches → Add rule* para `main` con «Require a pull
 
 ## Despliegue
 
-### Backend en Railway (ST-02)
+Todo en planes gratuitos (CR-006): **Neon** (PostgreSQL), **Render** (API) y **Vercel** (frontend). Railway quedó descartado porque su plan gratuito solo da 1 USD de crédito al mes.
 
-1. Crear un proyecto en Railway, agregar **PostgreSQL** y un servicio desde este repositorio de GitHub con **Root Directory** = `backend`.
-2. En el servicio del backend, cargar las variables (pestaña *Variables*):
+### Base de datos en Neon
 
-   | Variable | Valor |
-   | --- | --- |
-   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referencia al servicio de BD) |
-   | `JWT_SECRET` | cadena aleatoria de 32+ caracteres (`openssl rand -base64 48`) |
-   | `JWT_ACCESS_EXPIRES_IN` | `8h` |
-   | `JWT_REFRESH_EXPIRES_IN` | `7d` |
-   | `NODE_ENV` | `production` |
-   | `CORS_ORIGIN` | URL del frontend en Vercel, p. ej. `https://compumundo-cedis.vercel.app` |
+1. Crear un proyecto en Neon (región cercana, p. ej. São Paulo) con la base `compumundo`.
+2. Copiar la cadena de conexión **directa** (sin `-pooler` en el host): las migraciones necesitan una conexión directa.
+
+### API en Render
+
+1. _New → Blueprint_ y elegir este repositorio: Render lee [`render.yaml`](render.yaml) (servicio `compumundo-api`, plan free, carpeta `backend`, Node 24, healthcheck en `/health`, despliegue automático desde `main` solo si el CI pasa).
+2. Completar las variables que pide el Blueprint:
+
+   | Variable                            | Valor                                         |
+   | ----------------------------------- | --------------------------------------------- |
+   | `DATABASE_URL`                      | cadena de conexión directa de Neon            |
+   | `CORS_ORIGIN`                       | URL del frontend en Vercel, sin `/` final     |
    | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | credenciales del Administrador inicial (seed) |
 
-3. `backend/railway.json` ya define: build `npm ci && npm run build`, **migraciones y seed antes de cada despliegue** (`preDeployCommand`), arranque `npm run start:prod` y healthcheck en `/health`.
-4. Activar el despliegue automático desde `main` (*Settings → Source*). Con «Wait for CI» activado, Railway solo despliega si el CI pasó.
+   `JWT_SECRET` lo genera Render; `NODE_ENV=production` y `DATABASE_SSL=true` vienen en el Blueprint. No definir vacías las variables de Google.
 
-**Redeploy:** en Railway, *Deployments → ⋯ → Redeploy* sobre el despliegue actual.
-**Rollback:** *Deployments → ⋯ → Rollback* sobre el último despliegue sano. Si el despliegue fallido aplicó una migración, revertirla antes con `railway run npm run migration:revert` (o desde una terminal con la `DATABASE_URL` de producción).
+3. Las migraciones y el seed (idempotentes) se ejecutan al arrancar, porque el plan free no tiene _pre-deploy_.
+
+**Plan free:** la API se duerme tras 15 min sin tráfico y despertar tarda alrededor de 1 minuto; abrirla unos minutos antes de una demo. El cron de vencidos no corre mientras duerme, pero los vencidos se marcan al arrancar y antes de cada consulta (RN-06b).
+**Rollback:** _Events → Rollback_ sobre el último despliegue sano. Si el despliegue fallido aplicó una migración, revertirla antes con `npm run migration:revert` usando la `DATABASE_URL` de Neon.
 
 ### Frontend en Vercel
 
-1. Importar el repositorio en Vercel con **Root Directory** = `frontend` (Vercel detecta Vite).
-2. Variable de entorno `VITE_API_URL` = URL pública del backend en Railway.
+1. Importar el repositorio con **Root Directory** = `frontend` (Vercel detecta Vite).
+2. Variable `VITE_API_URL` = URL pública de la API en Render (se fija al compilar: si cambia, _Redeploy_).
 3. `frontend/vercel.json` reescribe todas las rutas a `index.html` para que funcione React Router.
 
 ## Matriz de permisos (ST-08)
 
 Toda ruta exige access token salvo las marcadas con `@Public()`. Sin token o con token vencido → **401**; con un rol no permitido → **403**.
 
-| Módulo / endpoints | Público | Administrador | Bibliotecario |
-| --- | --- | --- | --- |
-| `GET /health`, `/api/docs` | ✔ | ✔ | ✔ |
-| Auth: `POST /auth/login`, `/auth/refresh`, `/auth/logout` | ✔ | ✔ | ✔ |
-| Auth: `GET /auth/me` | ✘ | ✔ | ✔ |
-| Usuarios y roles: `GET /usuarios` | ✘ | ✔ | ✘ |
-| Catálogo: alta y consulta de obras y ejemplares (`/obras`) | ✘ | ✘ | ✔ |
-| Lectores | ✘ | _por definir_ | _por definir_ |
-| Préstamos: `GET /prestamos/activo`, `PATCH /prestamos/:id/devolucion` | ✘ | ✘ | ✔ |
-| Préstamos: `POST /prestamos/vencidos/marcar` (marcado manual de vencidos) | ✘ | ✔ | ✘ |
-| Reportes: `GET /reportes/morosidad`, `/reportes/morosidad.xlsx`, `/reportes/morosidad.pdf` | ✘ | ✔ | ✔ |
+| Módulo / endpoints                                                                                                           | Público | Administrador | Bibliotecario |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------- | ------------- | ------------- |
+| `GET /health`, `/api/docs`                                                                                                   | ✔       | ✔             | ✔             |
+| Auth: `POST /auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout` (login y Google: máx. 10 intentos por minuto e IP) | ✔       | ✔             | ✔             |
+| Auth: `GET /auth/me`                                                                                                         | ✘       | ✔             | ✔             |
+| Usuarios y roles: `GET /usuarios`, `POST /usuarios`, `PATCH /usuarios/:id` (HU-021)                                          | ✘       | ✔             | ✘             |
+| Catálogo: `POST /obras`, `GET /obras`, `GET /obras/:id`, `POST /obras/:id/ejemplares` (HU-002)                               | ✘       | ✘             | ✔             |
+| Catálogo: `GET /ejemplares/:codigo` (consulta de un ejemplar al prestar)                                                     | ✘       | ✔             | ✔             |
+| Lectores: `POST /lectores` (HU-003), `PATCH /lectores/:id` (HU-011)                                                          | ✘       | ✘             | ✔             |
+| Lectores: `GET /lectores` (HU-009), `POST /lectores/verificacion` (DNI completo, RNF-02)                                     | ✘       | ✔             | ✔             |
+| Préstamos: `POST /prestamos` (HU-004), `GET /prestamos/activo`, `PATCH /prestamos/:id/devolucion` (HU-005)                   | ✘       | ✘             | ✔             |
+| Préstamos: `GET /prestamos` (consulta y filtros, HU-008)                                                                     | ✘       | ✔             | ✔             |
+| Préstamos: `POST /lectores/:id/desbloqueo` (RN-02), `POST /prestamos/vencidos/marcar` (marcado manual)                       | ✘       | ✔             | ✘             |
+| Reportes: `GET /reportes/morosidad`, `/reportes/morosidad.xlsx`, `/reportes/morosidad.pdf` (HU-006)                          | ✘       | ✔             | ✔             |
+
+La suite `test/rbac.e2e-spec.ts` y las suites de cada módulo verifican estos permisos (401 sin token, 403 con un rol no permitido).
 
 El catálogo es solo del Bibliotecario según el supuesto de [`docs/decisiones.md`](docs/decisiones.md).
 

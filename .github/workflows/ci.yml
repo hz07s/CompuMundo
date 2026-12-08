@@ -47,9 +47,11 @@ jobs:
       - run: npm run build
       - run: npm run format:check
       - run: npm run lint:ci
+      - name: Auditoría de dependencias de producción (sin altas, D-13)
+        run: npm audit --omit=dev --audit-level=high
       - name: Tipos de src y test (incluye e2e, que ts-jest no revisa)
         run: npm run typecheck
-      - name: Pruebas unitarias con cobertura (70 % global, 85 % auth)
+      - name: Pruebas unitarias con cobertura (75 % global, 85 % en código crítico)
         run: npm run test:cov
       - name: Migraciones
         run: npm run migration:run:prod
@@ -92,5 +94,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
-      - run: npm test
+      - name: Pruebas con cobertura (umbral 75 %, D-16)
+        run: npm run test:cov
+      - name: Auditoría de dependencias de producción (sin altas)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run build

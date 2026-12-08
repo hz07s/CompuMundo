@@ -12,6 +12,10 @@ import {
 import { Trim } from '../../common/decorators/trim.decorator';
 import { CategoriaLector } from '../entities/lector.entity';
 
+/** Letras (con tildes y ñ), espacios, apóstrofo, punto y guion. */
+export const NOMBRE_PERSONA = /^[\p{L}][\p{L}\p{M} '.-]*$/u;
+const MENSAJE_NOMBRE = 'solo admite letras, espacios, apóstrofos y guiones';
+
 /**
  * Datos de alta de un lector (HU-003). El formato del DNI lo comprueba
  * IDniValidator en el servicio, no el DTO (RNF-11).
@@ -29,6 +33,7 @@ export class CrearLectorDto {
   @IsNotEmpty({ message: 'Los nombres son obligatorios' })
   @IsString({ message: 'Los nombres deben ser texto' })
   @MaxLength(100, { message: 'Los nombres admiten hasta 100 caracteres' })
+  @Matches(NOMBRE_PERSONA, { message: `El nombre ${MENSAJE_NOMBRE}` })
   nombres!: string;
 
   @ApiProperty({ example: 'Quispe Mamani', maxLength: 100 })
@@ -36,6 +41,7 @@ export class CrearLectorDto {
   @IsNotEmpty({ message: 'Los apellidos son obligatorios' })
   @IsString({ message: 'Los apellidos deben ser texto' })
   @MaxLength(100, { message: 'Los apellidos admiten hasta 100 caracteres' })
+  @Matches(NOMBRE_PERSONA, { message: `El apellido ${MENSAJE_NOMBRE}` })
   apellidos!: string;
 
   @ApiProperty({ enum: CategoriaLector, enumName: 'CategoriaLector' })
@@ -72,6 +78,9 @@ export class CrearLectorDto {
   @IsString({ message: 'El nombre del apoderado debe ser texto' })
   @MaxLength(200, {
     message: 'El nombre del apoderado admite hasta 200 caracteres',
+  })
+  @Matches(NOMBRE_PERSONA, {
+    message: `El nombre del apoderado ${MENSAJE_NOMBRE}`,
   })
   apoderadoNombre?: string;
 

@@ -1,13 +1,36 @@
 import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { Rol } from '../usuarios/rol.enum';
 import { PrestamosController } from './prestamos.controller';
+import { ConsultaPrestamosService } from './consulta-prestamos.service';
 import { PrestamosService } from './prestamos.service';
 
 describe('PrestamosController', () => {
   const registrar = jest.fn().mockResolvedValue('registrado');
-  const controller = new PrestamosController({
-    registrar,
-  } as unknown as PrestamosService);
+  const consultar = jest.fn().mockResolvedValue('consultado');
+  const controller = new PrestamosController(
+    { registrar } as unknown as PrestamosService,
+    { consultar } as unknown as ConsultaPrestamosService,
+  );
+
+  it('HU-008: delega la consulta en ConsultaPrestamosService', async () => {
+    const query = { page: 1, limit: 20, skip: 0 };
+    await expect(controller.consultar(query as never)).resolves.toBe(
+      'consultado',
+    );
+    expect(consultar).toHaveBeenCalledWith(query);
+  });
+
+  it('HU-008: la consulta la usan el Bibliotecario y el Administrador', () => {
+    expect(
+      Reflect.getMetadata(
+        ROLES_KEY,
+        Object.getOwnPropertyDescriptor(
+          PrestamosController.prototype,
+          'consultar',
+        )?.value as object,
+      ),
+    ).toEqual([Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR]);
+  });
 
   it('delega el registro en PrestamosService con el usuario autenticado', async () => {
     const dto = { lectorId: 'l-1', codigoEjemplar: 'CEDIS-2026-000001' };

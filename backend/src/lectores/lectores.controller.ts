@@ -1,4 +1,15 @@
-import { Body, Controller, Header, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -15,6 +26,11 @@ import type { UsuarioAutenticado } from '../auth/auth.types';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UsuarioActual } from '../auth/decorators/usuario-actual.decorator';
 import { Rol } from '../usuarios/rol.enum';
+import { ActualizarLectorDto } from './dto/actualizar-lector.dto';
+import {
+  ConsultarLectoresDto,
+  LectoresPaginadosDto,
+} from './dto/consultar-lectores.dto';
 import { CrearLectorDto } from './dto/crear-lector.dto';
 import { LectorResponseDto } from './dto/lector-response.dto';
 import {
@@ -26,7 +42,7 @@ import { LectoresService } from './lectores.service';
 @ApiTags('lectores')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'Sin token o token vencido' })
-@ApiForbiddenResponse({ description: 'El rol no puede registrar lectores' })
+@ApiForbiddenResponse({ description: 'El rol no puede usar esta operación' })
 @Roles(Rol.BIBLIOTECARIO)
 @Controller('lectores')
 export class LectoresController {
@@ -49,6 +65,40 @@ export class LectoresController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ): Promise<LectorResponseDto> {
     return this.lectores.crear(dto, usuario);
+  }
+
+  @Get()
+  @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
+  @ApiOperation({
+    summary: 'Consultar y filtrar lectores (HU-009)',
+    description:
+      'Lectores activos ordenados por apellidos, paginados. `q` busca por nombres o apellidos (sin distinguir mayúsculas ni tildes), por el DNI completo o por sus últimos 4 dígitos. El DNI se devuelve siempre enmascarado (RNF-02).',
+  })
+  @ApiOkResponse({ type: LectoresPaginadosDto })
+  @ApiBadRequestResponse({ description: 'Filtros o paginación inválidos' })
+  listar(@Query() query: ConsultarLectoresDto): Promise<LectoresPaginadosDto> {
+    return this.lectores.listar(query);
+  }
+
+  @Patch(':id')
+  @ApiOperation({
+    summary: 'Editar un lector (HU-011)',
+    description:
+      'Cambia solo los campos enviados y vuelve a validar las reglas del alta sobre el resultado (DNI, fecha de nacimiento, apoderado y consentimiento si es menor, RN-09). Guarda al usuario responsable y la fecha de la modificación (RF-16).',
+  })
+  @ApiOkResponse({ type: LectorResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'Identificador o datos inválidos; agrupados por campo en `errors`',
+  })
+  @ApiNotFoundResponse({ description: 'El lector no existe' })
+  @ApiConflictResponse({ description: 'El nuevo DNI ya está registrado' })
+  actualizar(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body() dto: ActualizarLectorDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<LectorResponseDto> {
+    return this.lectores.actualizar(id, dto, usuario);
   }
 
   @Post('verificacion')

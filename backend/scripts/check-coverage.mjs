@@ -1,4 +1,4 @@
-// Umbrales de cobertura por carpeta (ST-03). Jest ya exige 70 % global;
+// Umbrales de cobertura por carpeta (ST-03). Jest ya exige 75 % global;
 // este script exige más en el código crítico. A diferencia de los umbrales
 // por ruta de Jest, no falla mientras la carpeta aún no tenga código.
 import { readFileSync } from 'node:fs';
@@ -11,6 +11,8 @@ const THRESHOLDS = {
   'src/lectores': 70,
   'src/lectores/validacion': 85,
   'src/prestamos': 85,
+  // D-17: la morosidad es código crítico (HU-006).
+  'src/reportes': 85,
 };
 const METRICS = ['lines', 'branches', 'functions', 'statements'];
 

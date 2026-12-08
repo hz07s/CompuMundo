@@ -2,12 +2,16 @@ import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { REFRESH_COOKIE } from './auth/auth.constants';
 
 /** Configuración HTTP compartida por main.ts y las pruebas e2e. */
 export function setupApp(app: INestApplication): void {
   const config = app.get(ConfigService);
 
+  // Cabeceras de seguridad (sin X-Powered-By). La CSP se desactiva porque la
+  // API no sirve HTML propio salvo Swagger UI, que usa scripts en línea.
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cookieParser());
 
   app.enableCors({
@@ -23,7 +27,7 @@ export function setupApp(app: INestApplication): void {
     new DocumentBuilder()
       .setTitle('CompuMundo CEDIS API')
       .setDescription('API del sistema de biblioteca del CEDIS')
-      .setVersion('0.1.0')
+      .setVersion('1.0.0')
       .addBearerAuth()
       .addCookieAuth(REFRESH_COOKIE)
       .addTag('health', 'Estado del servicio')
@@ -33,7 +37,14 @@ export function setupApp(app: INestApplication): void {
         'obras',
         'Catálogo: obras y ejemplares (HU-002, solo Bibliotecario)',
       )
-      .addTag('prestamos', 'Préstamos y devoluciones (HU-004, HU-005)')
+      .addTag(
+        'lectores',
+        'Lectores: alta, consulta, edición y verificación (HU-003, HU-009, HU-011)',
+      )
+      .addTag(
+        'prestamos',
+        'Préstamos: registro, devolución y consulta (HU-004, HU-005, HU-008)',
+      )
       .addTag('reportes', 'Reportes: morosidad exportable (HU-006)')
       .build(),
   );

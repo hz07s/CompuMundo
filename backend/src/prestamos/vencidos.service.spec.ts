@@ -21,12 +21,14 @@ describe('VencidosService (HU-005, RN-06)', () => {
     } as unknown as DataSource);
   });
 
-  it('HU-005 #2: marca como Vencido solo los Vigentes y devuelve la cantidad', async () => {
+  it('HU-005 #2 / D-07: marca como Vencido solo los Vigentes, con el proceso automático como responsable', async () => {
     const marcados = await servicio.marcar(new Date('2026-11-12T15:00:00Z'));
 
     expect(marcados).toBe(3);
     expect(builder.set).toHaveBeenCalledWith({
       estado: EstadoPrestamo.VENCIDO,
+      // D-07: el responsable del cambio es el proceso automático, no el usuario que prestó.
+      actualizadoPor: null,
     });
     expect(builder.where).toHaveBeenCalledWith('estado = :vigente', {
       vigente: EstadoPrestamo.VIGENTE,

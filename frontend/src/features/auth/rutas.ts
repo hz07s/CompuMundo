@@ -8,6 +8,7 @@ export const RUTAS = {
   lectores: '/lectores',
   prestamos: '/prestamos',
   devolucion: '/prestamos/devolucion',
+  historial: '/prestamos/historial',
   morosidad: '/reportes/morosidad',
 } as const
 
@@ -24,6 +25,8 @@ export const ROLES_POR_RUTA: Record<string, Rol[]> = {
   [RUTAS.lectores]: ['BIBLIOTECARIO'],
   // Antes que /prestamos: puedeEntrar toma la primera coincidencia por prefijo.
   [RUTAS.devolucion]: ['BIBLIOTECARIO'],
+  // HU-008: el historial lo consultan ambos roles.
+  [RUTAS.historial]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   [RUTAS.morosidad]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   // El Administrador consulta al lector (DNI completo) y lo desbloquea (RNF-02, RN-02).
   [RUTAS.prestamos]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],

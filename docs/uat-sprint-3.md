@@ -12,7 +12,7 @@ Datos previos: un usuario Bibliotecario, un Administrador, un lector registrado 
 | 5 | Pulsar **Confirmar devolución**. | Mensaje "Devolución registrada … el DD/MM/AAAA." y el campo de código vuelve a quedar en foco (HU-005 #1). | |
 | 6 | Buscar otra vez el código del ejemplar A. | "No hay un préstamo activo para ese ejemplar" (404, HU-005 #6). En el catálogo, el ejemplar A figura como disponible. | |
 | 7 | Registrar un préstamo del ejemplar B al mismo lector. | Se permite: el lector ya no tenía un préstamo activo (RN-08). | |
-| 8 | Para simular el atraso, cambiar en la BD la fecha pactada del préstamo B a hace 3 días (y la de préstamo, para que sea coherente): `UPDATE prestamos SET fecha_prestamo = CURRENT_DATE - 6, fecha_devolucion = CURRENT_DATE - 3 WHERE ejemplar_id = (SELECT id FROM ejemplares WHERE codigo = '<código B>') AND estado = 'VIGENTE';` | 1 fila actualizada. | |
+| 8 | Para simular el atraso, cambiar en la BD la fecha pactada del préstamo B a hace 3 días (y la de préstamo, para que sea coherente): `UPDATE prestamos SET fecha_prestamo = (now() AT TIME ZONE 'America/Lima')::date - 6, fecha_devolucion = (now() AT TIME ZONE 'America/Lima')::date - 3 WHERE ejemplar_id = (SELECT id FROM ejemplares WHERE codigo = '<código B>') AND estado = 'VIGENTE';` | 1 fila actualizada. Se usa la fecha de Lima: `CURRENT_DATE` es la fecha UTC del servidor y desde las 19:00 de Lima ya es el día siguiente (D-25). | |
 | 9 | Como **Administrador**, en Swagger (`/api/docs`) ejecutar `POST /prestamos/vencidos/marcar`. | `200 { "marcados": 1 }` o más (RN-06). Una segunda ejecución devuelve `{ "marcados": 0 }` (idempotente). | |
 | 10 | Con el token del **Bibliotecario**, ejecutar el mismo `POST`. | `403` (HU-005 #7). | |
 | 11 | Como **Bibliotecario**, abrir **Morosidad**. | La tabla muestra el préstamo B con 3 días de atraso, el DNI enmascarado y "Registrado por" con el usuario Bibliotecario (HU-006 #1, #4). | |
@@ -23,4 +23,4 @@ Datos previos: un usuario Bibliotecario, un Administrador, un lector registrado 
 | 16 | **Confirmar devolución** del ejemplar B. | "Devolución registrada … , con atraso." (HU-005 #3). | |
 | 17 | Volver a **Morosidad**. | El préstamo B ya no aparece; si no hay otros, se ve "No hay préstamos vencidos". | |
 | 18 | En Swagger, llamar a `GET /reportes/morosidad` sin token. | `401` (HU-006 #6). | |
-| 19 | En Railway, revisar los logs del despliegue. | Aparece "Marcado al arrancar de vencidos: n préstamo(s)" y ningún DNI completo. | |
+| 19 | En Render, revisar los logs del despliegue. | Aparece "Marcado al arrancar de vencidos: n préstamo(s)" y ningún DNI completo. | |

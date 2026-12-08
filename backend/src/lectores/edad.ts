@@ -33,6 +33,13 @@ export function esMenorDeEdad(fechaNacimiento: string, hoy: Date): boolean {
   return edad !== null && edad >= 0 && edad < EDAD_MAYORIA;
 }
 
+/** Fecha de nacimiento mínima admitida (un error de digitación como 1850 se rechaza). */
+export const FECHA_NACIMIENTO_MINIMA = '1900-01-01';
+
+export function esAnteriorAlMinimo(fechaNacimiento: string): boolean {
+  return fechaNacimiento < FECHA_NACIMIENTO_MINIMA;
+}
+
 export function esFechaFutura(fechaNacimiento: string, hoy: Date): boolean {
   const f = parsear(fechaNacimiento);
   return f !== null && f.getTime() > hoy.getTime();

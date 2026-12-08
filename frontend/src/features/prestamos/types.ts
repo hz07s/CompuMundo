@@ -74,3 +74,41 @@ export interface DevolucionRegistrada {
   conAtraso: boolean
   ejemplar: { codigo: string; titulo: string }
 }
+
+export type EstadoPrestamo = 'VIGENTE' | 'VENCIDO' | 'DEVUELTO'
+
+export const NOMBRE_ESTADO_PRESTAMO: Record<EstadoPrestamo, string> = {
+  VIGENTE: 'Vigente',
+  VENCIDO: 'Vencido',
+  DEVUELTO: 'Devuelto',
+}
+
+/** Fila de GET /prestamos (HU-008). El DNI llega enmascarado. */
+export interface PrestamoListado {
+  id: string
+  estado: EstadoPrestamo
+  fechaPrestamo: string
+  fechaDevolucion: string
+  fechaDevuelto: string | null
+  diasAtraso: number
+  justificacion: string | null
+  ejemplar: { codigo: string; titulo: string }
+  lector: { nombres: string; apellidos: string; dni: string }
+  registradoPor: string | null
+}
+
+export interface PrestamosPaginados {
+  data: PrestamoListado[]
+  total: number
+  page: number
+  limit: number
+}
+
+export interface FiltrosPrestamos {
+  estado?: EstadoPrestamo | ''
+  q?: string
+  desde?: string
+  hasta?: string
+  page: number
+  limit: number
+}

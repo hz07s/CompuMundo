@@ -14,8 +14,23 @@ export type ErroresObra = Partial<Record<keyof FormularioObra, string>>
 export const MAX_EJEMPLARES = 500
 export const MAX_VOLUMEN = 9999
 
-/** Mismas reglas que el backend (ST-13), para avisar antes de enviar. */
-export function validarObra(form: FormularioObra): ErroresObra {
+/** Hoy en Lima como AAAA-MM-DD (el día calendario del CEDIS). */
+export function hoyEnLima(ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ahora)
+}
+
+/** Mismas reglas que el backend (ST-13, D-21), para avisar antes de enviar. */
+export function validarObra(
+  form: FormularioObra,
+  ahora: Date = new Date(),
+): ErroresObra {
+  const hoy = hoyEnLima(ahora)
+  const anioActual = Number(hoy.slice(0, 4))
   const errores: ErroresObra = {}
   if (!form.titulo.trim()) errores.titulo = 'El título es obligatorio'
   if (!form.categoria.trim()) errores.categoria = 'La categoría es obligatoria'
@@ -24,6 +39,9 @@ export function validarObra(form: FormularioObra): ErroresObra {
   }
   if (!form.fechaPublicacion) {
     errores.fechaPublicacion = 'La fecha de publicación es obligatoria'
+  } else if (form.fechaPublicacion > hoy) {
+    errores.fechaPublicacion =
+      'La fecha de publicación no puede ser posterior a hoy'
   }
 
   const volumen = form.volumen.trim()
@@ -44,6 +62,14 @@ export function validarObra(form: FormularioObra): ErroresObra {
     errores.anioEdicion = 'El año de edición debe ser un número entero'
   } else if (anio.length !== 4 || Number(anio) < 1000) {
     errores.anioEdicion = 'El año de edición debe tener 4 dígitos'
+  } else if (Number(anio) > anioActual) {
+    errores.anioEdicion = `El año de edición no puede ser posterior a ${anioActual}`
+  } else if (
+    /^\d{4}-/.test(form.fechaPublicacion) &&
+    Number(anio) < Number(form.fechaPublicacion.slice(0, 4))
+  ) {
+    errores.anioEdicion =
+      'El año de edición no puede ser anterior al año de publicación'
   }
 
   const cantidad = form.cantidad.trim()

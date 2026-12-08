@@ -86,6 +86,23 @@ describe('ReportesService.morosidad (HU-006, ST-34)', () => {
     expect(r).toMatchObject({ total: 0, filas: [] });
   });
 
+  it('D-17: un préstamo sin relaciones cargadas no rompe el reporte (valores vacíos)', async () => {
+    const { servicio } = crear([
+      {
+        fechaPrestamo: '2026-10-01',
+        fechaDevolucion: '2026-11-05',
+      } as unknown as Prestamo,
+    ]);
+    const r = await servicio.morosidad(ahora);
+    expect(r.filas[0]).toMatchObject({
+      codigoEjemplar: '',
+      titulo: '',
+      lector: '',
+      registradoPor: null,
+      diasAtraso: 14,
+    });
+  });
+
   it('diasEntre cuenta días calendario', () => {
     expect(diasEntre('2026-11-05', '2026-11-19')).toBe(14);
     expect(diasEntre('2026-11-19', '2026-11-19')).toBe(0);

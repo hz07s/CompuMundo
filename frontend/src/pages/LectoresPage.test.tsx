@@ -21,6 +21,8 @@ const registrado: LectorRegistrado = {
   consentimientoApoderado: false,
   activo: true,
   creadoEn: '2026-11-05T00:00:00Z',
+  actualizadoEn: '2026-11-05T00:00:00Z',
+  actualizadoPor: 'biblio',
 }
 
 const errorApi = (
@@ -45,6 +47,16 @@ function nacidoHaceAnios(anios: number) {
 }
 
 describe('LectoresPage (HU-003)', () => {
+  beforeEach(() => {
+    // HU-009: la página también muestra el listado de lectores.
+    vi.mocked(lectoresApi.listar).mockResolvedValue({
+      data: [],
+      total: 0,
+      page: 1,
+      limit: 10,
+    })
+  })
+
   async function llenar(
     datos: Partial<{
       dni: string
