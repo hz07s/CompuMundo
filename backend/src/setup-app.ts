@@ -5,6 +5,26 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { REFRESH_COOKIE } from './auth/auth.constants';
 
+/**
+ * Orígenes permitidos por CORS a partir de CORS_ORIGIN (separados por coma).
+ * El navegador envía el origen sin barra final ni ruta, así que se normaliza
+ * lo que suele colarse al copiar la URL: espacios, comillas, `/` final y rutas
+ * como `/login`.
+ */
+export function origenesCors(valor: string): string[] {
+  return valor
+    .split(',')
+    .map((origen) => origen.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean)
+    .map((origen) => {
+      try {
+        return new URL(origen).origin;
+      } catch {
+        return origen.replace(/\/+$/, '');
+      }
+    });
+}
+
 /** Configuración HTTP compartida por main.ts y las pruebas e2e. */
 export function setupApp(app: INestApplication): void {
   const config = app.get(ConfigService);
@@ -15,10 +35,7 @@ export function setupApp(app: INestApplication): void {
   app.use(cookieParser());
 
   app.enableCors({
-    origin: config
-      .getOrThrow<string>('CORS_ORIGIN')
-      .split(',')
-      .map((origin) => origin.trim()),
+    origin: origenesCors(config.getOrThrow<string>('CORS_ORIGIN')),
     credentials: true, // el refresh token viaja en cookie httpOnly
   });
 
