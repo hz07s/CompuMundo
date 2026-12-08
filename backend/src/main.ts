@@ -6,9 +6,15 @@ import { setupApp } from './setup-app';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  // Railway entrega la petición a través de un proxy: la IP real del cliente
-  // viene en X-Forwarded-For y la usa el límite de intentos de login.
-  app.set('trust proxy', 1);
+  // La IP real del cliente viene en X-Forwarded-For y la usa el límite de
+  // intentos de login. Hay que confiar exactamente en los proxies que hay
+  // delante: en Render son 2 (Cloudflare y su balanceador). Con menos, la API
+  // ve la IP del proxy (cambia en cada petición y el límite no actúa); con
+  // más, un cliente podría falsificar su IP enviando X-Forwarded-For.
+  app.set(
+    'trust proxy',
+    app.get(ConfigService).getOrThrow<number>('TRUST_PROXY_HOPS'),
+  );
   setupApp(app);
   app.enableShutdownHooks();
 

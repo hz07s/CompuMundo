@@ -16,6 +16,7 @@ describe('envValidationSchema', () => {
     expect(error).toBeUndefined();
     expect(value).toMatchObject({
       PORT: 3000,
+      TRUST_PROXY_HOPS: 1,
       JWT_ACCESS_EXPIRES_IN: '8h',
       JWT_REFRESH_EXPIRES_IN: '7d',
     });
@@ -28,6 +29,21 @@ describe('envValidationSchema', () => {
     expect(missing).toEqual(
       expect.arrayContaining(['DATABASE_URL', 'JWT_SECRET', 'CORS_ORIGIN']),
     );
+  });
+
+  it('TRUST_PROXY_HOPS acepta el número de proxies de Render y rechaza valores absurdos', () => {
+    const conRender = envValidationSchema.validate({
+      ...valid,
+      TRUST_PROXY_HOPS: '2',
+    }) as { error?: Error; value: Record<string, unknown> };
+    expect(conRender.error).toBeUndefined();
+    expect(conRender.value.TRUST_PROXY_HOPS).toBe(2);
+
+    const absurdo = envValidationSchema.validate({
+      ...valid,
+      TRUST_PROXY_HOPS: '9',
+    });
+    expect(absurdo.error?.details[0].path).toEqual(['TRUST_PROXY_HOPS']);
   });
 
   it('rechaza un JWT_SECRET demasiado corto', () => {
