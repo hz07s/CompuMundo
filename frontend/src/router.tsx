@@ -7,6 +7,7 @@ import AccesoDenegadoPage from './pages/AccesoDenegadoPage'
 import UsuariosPage from './pages/admin/UsuariosPage'
 import CatalogoPage from './pages/CatalogoPage'
 import DevolucionPage from './pages/DevolucionPage'
+import HistorialPrestamosPage from './pages/HistorialPrestamosPage'
 import LectoresPage from './pages/LectoresPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -40,6 +41,12 @@ export const rutas: RouteObject[] = [
               <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.devolucion]} />
             ),
             children: [{ path: RUTAS.devolucion, element: <DevolucionPage /> }],
+          },
+          {
+            element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.historial]} />,
+            children: [
+              { path: RUTAS.historial, element: <HistorialPrestamosPage /> },
+            ],
           },
           {
             element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.morosidad]} />,

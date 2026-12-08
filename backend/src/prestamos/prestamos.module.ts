@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Lector } from '../lectores/entities/lector.entity';
+import { ConsultaPrestamosService } from './consulta-prestamos.service';
 import { PrestamosController } from './prestamos.controller';
 import { PrestamosService } from './prestamos.service';
 import { DesbloqueosController } from './desbloqueos.controller';
@@ -18,6 +19,7 @@ import { VencidosService } from './vencidos.service';
   controllers: [PrestamosController, DesbloqueosController, VencidosController],
   providers: [
     PrestamosService,
+    ConsultaPrestamosService,
     DiasHabilesService,
     ReglasPrestamoService,
     MorosidadService,

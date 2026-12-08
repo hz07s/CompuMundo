@@ -2,13 +2,30 @@ import { api } from '../../services/api'
 import type {
   DevolucionRegistrada,
   EjemplarConsulta,
+  FiltrosPrestamos,
   LectorVerificacion,
   NuevoPrestamo,
   PrestamoActivo,
   PrestamoRegistrado,
+  PrestamosPaginados,
 } from './types'
 
 export const prestamosApi = {
+  /** HU-008: historial con filtros; solo se envían los filtros con valor. */
+  async consultar({ estado, q, desde, hasta, page, limit }: FiltrosPrestamos) {
+    const { data } = await api.get<PrestamosPaginados>('/prestamos', {
+      params: {
+        page,
+        limit,
+        ...(estado && { estado }),
+        ...(q?.trim() && { q: q.trim() }),
+        ...(desde && { desde }),
+        ...(hasta && { hasta }),
+      },
+    })
+    return data
+  },
+
   /** Verificación presencial: datos del lector con el DNI completo. El DNI va en el cuerpo, no en la URL. */
   async verificarLector(dni: string) {
     const { data } = await api.post<LectorVerificacion>(
