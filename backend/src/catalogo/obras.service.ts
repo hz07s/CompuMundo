@@ -1,8 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { UsuarioAutenticado } from '../auth/auth.types';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { hoyEnLima } from '../prestamos/dias-habiles.service';
 import { CodigoEjemplarService } from './codigo-ejemplar.service';
 import { CantidadEjemplaresDto, CrearObraDto } from './dto/crear-obra.dto';
 import {
@@ -12,6 +17,36 @@ import {
 } from './dto/obra-response.dto';
 import { Ejemplar, EstadoEjemplar } from './entities/ejemplar.entity';
 import { Obra } from './entities/obra.entity';
+
+/**
+ * HU-002 · Coherencia de las fechas de la obra respecto de hoy en Lima: la
+ * publicación no puede ser futura y la edición no puede ser futura ni
+ * anterior al año de publicación. Devuelve los errores agrupados por campo.
+ */
+export function erroresDeFechasObra(
+  fechaPublicacion: string,
+  anioEdicion: number,
+  ahora: Date = new Date(),
+): Record<string, string[]> {
+  const hoy = hoyEnLima(ahora);
+  const anioActual = Number(hoy.slice(0, 4));
+  const errores: Record<string, string[]> = {};
+  if (fechaPublicacion > hoy) {
+    errores.fechaPublicacion = [
+      'La fecha de publicación no puede ser posterior a hoy',
+    ];
+  }
+  if (anioEdicion > anioActual) {
+    errores.anioEdicion = [
+      `El año de edición no puede ser posterior a ${anioActual}`,
+    ];
+  } else if (anioEdicion < Number(fechaPublicacion.slice(0, 4))) {
+    errores.anioEdicion = [
+      'El año de edición no puede ser anterior al año de publicación',
+    ];
+  }
+  return errores;
+}
 
 interface Conteo {
   total: number;
@@ -32,7 +67,20 @@ export class ObrasService {
   async crear(
     dto: CrearObraDto,
     usuario: UsuarioAutenticado,
+    ahora: Date = new Date(),
   ): Promise<ObraDetalleDto> {
+    const errores = erroresDeFechasObra(
+      dto.fechaPublicacion,
+      dto.anioEdicion,
+      ahora,
+    );
+    if (Object.keys(errores).length) {
+      throw new BadRequestException({
+        error: 'Bad Request',
+        message: 'Datos inválidos',
+        errors: errores,
+      });
+    }
     const id = await this.dataSource.transaction(async (manager) => {
       const { titulo, categoria, autores, fechaPublicacion, anioEdicion } = dto;
       const obra = await manager.save(

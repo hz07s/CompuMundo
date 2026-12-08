@@ -24,7 +24,9 @@ export class VencidosService implements OnApplicationBootstrap {
     const resultado = await this.dataSource
       .createQueryBuilder()
       .update(Prestamo)
-      .set({ estado: EstadoPrestamo.VENCIDO })
+      // D-07: actualizadoPor nulo identifica al proceso automático (cron,
+      // arranque o consulta); actualizadoEn guarda el momento del marcado.
+      .set({ estado: EstadoPrestamo.VENCIDO, actualizadoPor: null })
       .where('estado = :vigente', { vigente: EstadoPrestamo.VIGENTE })
       .andWhere('fecha_devolucion < :hoy', { hoy: hoyEnLima(ahora) })
       .execute();

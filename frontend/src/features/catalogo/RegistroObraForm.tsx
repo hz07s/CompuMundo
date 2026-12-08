@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { normalizarError } from '../../services/apiError'
+import { enfocarPrimerError } from '../../services/enfocarError'
 import { obrasApi } from './obrasApi'
 import type { ObraDetalle } from './types'
 import {
@@ -8,6 +9,7 @@ import {
   validarObra,
   type ErroresObra,
   type FormularioObra,
+  hoyEnLima,
 } from './validarObra'
 
 const VACIO: FormularioObra = {
@@ -47,10 +49,11 @@ export default function RegistroObraForm({ onRegistrada }: Props) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    const formulario = e.currentTarget as HTMLFormElement
     setErrorGeneral(null)
     const nuevos = validarObra(form)
     setErrores(nuevos)
-    if (Object.keys(nuevos).length) return
+    if (Object.keys(nuevos).length) return enfocarPrimerError(formulario)
 
     setEnviando(true)
     try {
@@ -70,6 +73,7 @@ export default function RegistroObraForm({ onRegistrada }: Props) {
       // Los errores por campo del servidor se muestran junto a cada campo.
       setErrores(campos as ErroresObra)
       setErrorGeneral(mensaje)
+      enfocarPrimerError(formulario)
     } finally {
       setEnviando(false)
     }
@@ -176,7 +180,7 @@ export default function RegistroObraForm({ onRegistrada }: Props) {
             {...props('anioEdicion')}
             type="number"
             min={1000}
-            max={9999}
+            max={hoyEnLima().slice(0, 4)}
             step={1}
             inputMode="numeric"
             value={form.anioEdicion}
@@ -192,6 +196,7 @@ export default function RegistroObraForm({ onRegistrada }: Props) {
           <input
             {...props('fechaPublicacion')}
             type="date"
+            max={hoyEnLima()}
             value={form.fechaPublicacion}
             onChange={(e) => cambiar('fechaPublicacion', e.target.value)}
           />
