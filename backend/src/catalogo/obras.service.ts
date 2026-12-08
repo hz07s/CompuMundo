@@ -1,15 +1,21 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import { Brackets, DataSource, EntityManager, In, Repository } from 'typeorm';
 import type { UsuarioAutenticado } from '../auth/auth.types';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { hoyEnLima } from '../prestamos/dias-habiles.service';
 import { CodigoEjemplarService } from './codigo-ejemplar.service';
+import { ActualizarObraDto } from './dto/actualizar-obra.dto';
+import { ConsultarObrasDto } from './dto/consultar-obras.dto';
 import { CantidadEjemplaresDto, CrearObraDto } from './dto/crear-obra.dto';
+import {
+  FilaEjemplarExportado,
+  FilaObraExportada,
+} from './exportacion-catalogo';
 import {
   ObraDetalleDto,
   ObraResumenDto,
@@ -46,6 +52,22 @@ export function erroresDeFechasObra(
     ];
   }
   return errores;
+}
+
+/** Minúsculas y sin tildes, en SQL, para buscar «rios» y encontrar «Ríos». */
+const SIN_TILDES = (expr: string) =>
+  `translate(lower(${expr}), 'áéíóúüñàèìòù', 'aeiouunaeiou')`;
+
+function sinTildes(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Escapa los comodines de LIKE para que la búsqueda sea literal. */
+function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 interface Conteo {
@@ -116,23 +138,156 @@ export class ObrasService {
     return this.detalle(obraId);
   }
 
+  /**
+   * Listado con búsqueda (título, autor, categoría o código de ejemplar, sin
+   * distinguir tildes ni mayúsculas) y filtro exacto por categoría.
+   */
   async listar({
     page,
     limit,
     skip,
-  }: PaginationQueryDto): Promise<ObrasPaginadasDto> {
-    const [obras, total] = await this.obras.findAndCount({
-      where: { activo: true },
-      order: { creadoEn: 'DESC', id: 'ASC' },
-      skip,
-      take: limit,
-    });
+    q,
+    categoria,
+  }: ConsultarObrasDto): Promise<ObrasPaginadasDto> {
+    const consulta = this.obras
+      .createQueryBuilder('o')
+      .where('o.activo = true');
+    if (categoria) consulta.andWhere('o.categoria = :categoria', { categoria });
+    if (q) {
+      const patron = `%${escaparLike(sinTildes(q))}%`;
+      consulta.andWhere(
+        new Brackets((w) =>
+          w
+            .where(`${SIN_TILDES('o.titulo')} LIKE :patron`)
+            .orWhere(
+              `${SIN_TILDES("array_to_string(o.autores, ' ')")} LIKE :patron`,
+            )
+            .orWhere(`${SIN_TILDES('o.categoria')} LIKE :patron`)
+            .orWhere(
+              'EXISTS (SELECT 1 FROM ejemplares e WHERE e.obra_id = o.id AND e.activo AND e.codigo = :codigo)',
+            ),
+        ),
+        { patron, codigo: q.toUpperCase() },
+      );
+    }
+    const [obras, total] = await consulta
+      .orderBy('o.creado_en', 'DESC')
+      .addOrderBy('o.id', 'ASC')
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
     const conteos = await this.contarEjemplares(obras.map((o) => o.id));
     return {
       data: obras.map((obra) => this.aResumen(obra, conteos.get(obra.id))),
       total,
       page,
       limit,
+    };
+  }
+
+  /** Categorías en uso, para elegir en vez de escribir (evita «Matematica» y «Matemáticas»). */
+  async categorias(): Promise<string[]> {
+    const filas = await this.obras
+      .createQueryBuilder('o')
+      .select('DISTINCT o.categoria', 'categoria')
+      .where('o.activo = true')
+      .orderBy('o.categoria')
+      .getRawMany<{ categoria: string }>();
+    return filas.map((f) => f.categoria);
+  }
+
+  /** Corrige los datos de una obra; registra quién la modificó (RF-16). */
+  async actualizar(
+    id: string,
+    dto: ActualizarObraDto,
+    usuario: UsuarioAutenticado,
+    ahora: Date = new Date(),
+  ): Promise<ObraDetalleDto> {
+    const obra = await this.obras.findOneBy({ id, activo: true });
+    if (!obra) throw new NotFoundException('Obra no encontrada');
+    const fechaPublicacion = dto.fechaPublicacion ?? obra.fechaPublicacion;
+    const anioEdicion = dto.anioEdicion ?? obra.anioEdicion;
+    const errores = erroresDeFechasObra(fechaPublicacion, anioEdicion, ahora);
+    if (Object.keys(errores).length) {
+      throw new BadRequestException({
+        error: 'Bad Request',
+        message: 'Datos inválidos',
+        errors: errores,
+      });
+    }
+    await this.obras.update(id, {
+      ...(dto.titulo !== undefined && { titulo: dto.titulo }),
+      ...(dto.categoria !== undefined && { categoria: dto.categoria }),
+      ...(dto.autores !== undefined && { autores: dto.autores }),
+      ...(dto.volumen !== undefined && { volumen: dto.volumen ?? null }),
+      fechaPublicacion,
+      anioEdicion,
+      actualizadoPor: usuario.id,
+    });
+    return this.detalle(id);
+  }
+
+  /**
+   * Baja lógica de un ejemplar perdido o deteriorado (RNF-07). Un ejemplar
+   * prestado no se da de baja: primero se registra su devolución.
+   */
+  async darDeBajaEjemplar(
+    obraId: string,
+    ejemplarId: string,
+    usuario: UsuarioAutenticado,
+  ): Promise<ObraDetalleDto> {
+    const ejemplar = await this.ejemplares.findOneBy({
+      id: ejemplarId,
+      obraId,
+      activo: true,
+    });
+    if (!ejemplar) throw new NotFoundException('Ejemplar no encontrado');
+    if (ejemplar.estado === EstadoEjemplar.PRESTADO) {
+      throw new ConflictException(
+        `El ejemplar ${ejemplar.codigo} está prestado. Registre su devolución antes de darlo de baja`,
+      );
+    }
+    await this.ejemplares.update(ejemplarId, {
+      activo: false,
+      actualizadoPor: usuario.id,
+    });
+    return this.detalle(obraId);
+  }
+
+  /** Datos del catálogo activo para la exportación a Excel. */
+  async datosExportacion(): Promise<{
+    obras: FilaObraExportada[];
+    ejemplares: FilaEjemplarExportado[];
+  }> {
+    const obras = await this.obras.find({
+      where: { activo: true },
+      order: { titulo: 'ASC', volumen: 'ASC' },
+    });
+    const conteos = await this.contarEjemplares(obras.map((o) => o.id));
+    const ejemplares = await this.ejemplares.find({
+      where: { activo: true, obra: { activo: true } },
+      relations: { obra: true },
+      order: { codigo: 'ASC' },
+    });
+    return {
+      obras: obras.map((o) => ({
+        titulo: o.titulo,
+        autores: o.autores,
+        categoria: o.categoria,
+        fechaPublicacion: o.fechaPublicacion,
+        anioEdicion: o.anioEdicion,
+        volumen: o.volumen,
+        total: conteos.get(o.id)?.total ?? 0,
+        disponibles: conteos.get(o.id)?.disponibles ?? 0,
+      })),
+      ejemplares: ejemplares.map((e) => ({
+        codigo: e.codigo,
+        titulo: e.obra?.titulo ?? '',
+        volumen: e.obra?.volumen ?? null,
+        categoria: e.obra?.categoria ?? '',
+        estado: e.estado,
+        alta: e.creadoEn,
+      })),
     };
   }
 

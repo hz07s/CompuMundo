@@ -63,6 +63,14 @@ export function setupApp(app: INestApplication): void {
         'Préstamos: registro, devolución y consulta (HU-004, HU-005, HU-008)',
       )
       .addTag('reportes', 'Reportes: morosidad exportable (HU-006)')
+      .addTag(
+        'catalogo',
+        'Carga masiva del catálogo desde Excel o CSV y exportación (ADR-021)',
+      )
+      .addTag(
+        'respaldos',
+        'Respaldo completo de los datos (solo Administrador)',
+      )
       .build(),
   );
   // UI en /api/docs y especificación descargable en /api/docs-json

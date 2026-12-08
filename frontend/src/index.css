@@ -1099,3 +1099,214 @@ textarea:disabled {
   align-items: center;
   margin-left: 0;
 }
+
+/* ── Encabezado de página con acción (exportar) ────────────── */
+.encabezado-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.encabezado-pagina h1 {
+  margin-bottom: 0.25rem;
+}
+
+.encabezado-pagina > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.encabezado-pagina > button {
+  flex-shrink: 0;
+  margin-top: 0.35rem;
+}
+
+.barra-acciones.izquierda {
+  align-items: center;
+  margin-left: 0;
+}
+
+/* ── Pestañas (registrar una obra / importar) ──────────────── */
+.pestanas {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.pestana {
+  margin-bottom: -1px;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--tinta-2);
+  font-weight: 600;
+}
+
+.pestana:hover {
+  color: var(--tinta);
+}
+
+.pestana.activa {
+  border-bottom-color: var(--primario);
+  color: var(--primario-hover);
+}
+
+/* ── Importación del catálogo (ADR-021) ────────────────────── */
+.importacion-contenedor {
+  margin-bottom: 2rem;
+}
+
+.importacion {
+  gap: 0.75rem;
+}
+
+.pasos {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--tinta-2);
+}
+
+.pasos li + li {
+  margin-top: 0.2rem;
+}
+
+.zona-archivo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2.25rem 1.5rem;
+  border: 2px dashed var(--borde-fuerte);
+  border-radius: var(--radio-grande);
+  background: var(--superficie-2);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.zona-archivo:hover,
+.zona-archivo.activa,
+.zona-archivo:focus-within {
+  border-color: var(--primario);
+  background: var(--primario-suave);
+}
+
+.zona-archivo[aria-busy='true'] {
+  cursor: progress;
+}
+
+.indicadores.compactos {
+  margin: 0;
+}
+
+.indicadores.compactos .indicador-valor {
+  font-size: 1.5rem;
+}
+
+.observaciones {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.8rem;
+  color: var(--tinta-3);
+}
+
+.observaciones.errores {
+  color: var(--critico-texto);
+}
+
+/* ── Ficha de la obra dentro del listado ───────────────────── */
+.tabla tr.fila-abierta td {
+  border-bottom-color: transparent;
+  background: var(--primario-suave);
+}
+
+.detalle-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.detalle-obra h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.detalle-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 800px) {
+  .detalle-columnas {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.lista-ejemplares {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-ejemplares li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.confirmacion {
+  font-size: 0.85rem;
+  color: var(--critico-texto);
+}
+
+.detalle-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detalle-acciones .panel-accion label {
+  flex-basis: 100%;
+}
+
+.detalle-acciones .panel-accion input {
+  flex: 0 1 7rem;
+}
+
+.edicion-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+
+/* ── Respaldos (Administrador) ─────────────────────────────── */
+.tarjetas-respaldo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.tarjetas-respaldo .formulario {
+  gap: 0.75rem;
+}
+
+.tarjetas-respaldo .boton-primario {
+  align-self: flex-start;
+}

@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { Repository } from 'typeorm';
-import { ConsultaPrestamosService } from './consulta-prestamos.service';
+import {
+  ConsultaPrestamosService,
+  MAX_FILAS_EXPORTACION,
+} from './consulta-prestamos.service';
+import { generarExcelHistorial } from './exportacion-historial';
 import { EstadoPrestamo, Prestamo } from './entities/prestamo.entity';
 import { VencidosService } from './vencidos.service';
 
@@ -135,5 +139,54 @@ describe('ConsultaPrestamosService (HU-008)', () => {
     ]);
     const r = await service.consultar(base, ahora);
     expect(r.data[0].diasAtraso).toBe(0);
+  });
+
+  describe('exportación a Excel', () => {
+    it('trae todos los préstamos filtrados, sin paginar y con el DNI enmascarado', async () => {
+      qb.getMany = jest.fn().mockResolvedValue([prestamo({})]);
+
+      const filas = await service.exportar(
+        { estado: EstadoPrestamo.VIGENTE },
+        ahora,
+      );
+
+      expect(marcar).toHaveBeenCalledWith(ahora);
+      expect(qb.skip).not.toHaveBeenCalled();
+      expect(qb.take).toHaveBeenCalledWith(MAX_FILAS_EXPORTACION);
+      expect(filas[0].lector.dni).toBe('****8912');
+    });
+
+    it('rechaza un rango de fechas invertido', async () => {
+      await expect(
+        service.exportar({ desde: '2026-11-30', hasta: '2026-11-01' }, ahora),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('genera el Excel con las fechas como fechas y el estado legible', async () => {
+      const ExcelJS = (await import('exceljs')).default;
+      const buffer = await generarExcelHistorial([
+        {
+          id: 'p-1',
+          estado: EstadoPrestamo.DEVUELTO,
+          fechaPrestamo: '2026-11-02',
+          fechaDevolucion: '2026-11-05',
+          fechaDevuelto: '2026-11-09',
+          diasAtraso: 4,
+          justificacion: null,
+          ejemplar: { codigo: 'CEDIS-2026-000001', titulo: 'Cálculo' },
+          lector: { nombres: 'Ana', apellidos: 'Quispe', dni: '****8912' },
+          registradoPor: null,
+        },
+      ]);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(buffer as unknown as ArrayBuffer);
+      const fila = libro.getWorksheet('Préstamos')!.getRow(2);
+
+      expect(fila.getCell(1).value).toEqual(new Date('2026-11-02T00:00:00Z'));
+      expect(fila.getCell(4).value).toBe('Quispe, Ana');
+      expect(fila.getCell(5).value).toBe('****8912');
+      expect(fila.getCell(8).value).toBe('Devuelto');
+      expect(fila.getCell(9).value).toBe(4);
+    });
   });
 });

@@ -30,6 +30,7 @@ const MENU: Array<{ ruta: string; texto: string; roles: Rol[]; end?: true }> = [
     texto: 'Morosidad',
     roles: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   },
+  { ruta: RUTAS.respaldos, texto: 'Respaldos', roles: ['ADMINISTRADOR'] },
 ]
 
 /** Marco de las páginas con sesión: encabezado, navegación por rol y cierre de sesión. */
