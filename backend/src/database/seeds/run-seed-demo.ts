@@ -17,20 +17,26 @@ import {
 } from './datos-demo';
 
 /**
- * Seed de demostración: simula el año escolar 2026 del CEDIS (catálogo,
- * lectores, préstamos, devoluciones, morosidad y desbloqueos) respetando las
- * reglas del sistema: RN-01 (3 días hábiles), RN-02 (advertencia, bloqueo y
- * desbloqueo), RN-08 (un préstamo activo por lector), RN-09 (apoderado del
- * menor) y P-24 (códigos CEDIS-AAAA-NNNNNN).
+ * Seed de demostración: simula los semestres 2026-A y 2026-B de la
+ * biblioteca de la Escuela Profesional de Ingeniería de Sistemas (catálogo,
+ * lectores con código universitario, préstamos, renovaciones, devoluciones,
+ * morosidad y desbloqueos) respetando las reglas del sistema: RN-01 (3 días
+ * hábiles), RN-02 (advertencia, bloqueo y desbloqueo), RN-08 (un préstamo
+ * activo por lector), RN-09 (apoderado del menor), RN-10 (una renovación) y
+ * P-24 (códigos CEDIS-AAAA-NNNNNN).
  *
  * Solo corre sobre una base sin obras, para no mezclarse con datos reales.
  * Uso: DEMO_PASSWORD=<clave de los bibliotecarios> npm run seed:demo
  */
 
-const INICIO_CARGA = '2026-03-02';
-const INICIO_PRESTAMOS = '2026-03-16';
-/** Vacaciones escolares de medio año: casi no hay movimiento. */
-const VACACIONES = ['2026-07-27', '2026-08-07'] as const;
+const INICIO_CARGA = '2026-03-23';
+/** Inicio de clases del semestre 2026-A (supuesto de la demo). */
+const INICIO_PRESTAMOS = '2026-04-06';
+/** Inicio del semestre 2026-B: nuevos lectores y más préstamos. */
+const INICIO_SEMESTRE_B = '2026-09-01';
+/** Vacaciones entre semestres: casi no hay movimiento. */
+const VACACIONES = ['2026-08-03', '2026-08-28'] as const;
+const ESCUELA = 'Ingeniería de Sistemas';
 const BIBLIOTECARIOS = ['rquispe', 'jmedina'];
 
 /** PRNG determinista (mulberry32): la misma base sale igual en cada corrida. */
@@ -252,10 +258,20 @@ async function main() {
       };
       const lectores: LectorSim[] = [];
       const perfiles: [Categoria, number][] = [
-        ['ESTUDIANTE', 78],
-        ['DOCENTE', 14],
-        ['ADMINISTRATIVO', 6],
+        ['ESTUDIANTE', 150],
+        ['DOCENTE', 18],
+        ['ADMINISTRATIVO', 5],
       ];
+      const codigos = new Set<string>();
+      // CUI de la UNSA: año de ingreso + 4 dígitos (supuesto de la demo).
+      const cui = (ingreso: number) => {
+        let v: string;
+        do {
+          v = `${ingreso}${String(z.entero(0, 9999)).padStart(4, '0')}`;
+        } while (codigos.has(v));
+        codigos.add(v);
+        return v;
+      };
       for (const [categoria, cantidad] of perfiles) {
         for (let i = 0; i < cantidad; i++) {
           const mujer = z.azar() < (categoria === 'DOCENTE' ? 0.6 : 0.52);
@@ -263,15 +279,25 @@ async function main() {
           const paterno = z.elegir(APELLIDOS);
           let materno = z.elegir(APELLIDOS);
           while (materno === paterno) materno = z.elegir(APELLIDOS);
-          // La mayoría se inscribe al empezar el año; algunos después.
+          // La mayoría se registra al empezar el 2026-A con la nómina;
+          // otros al iniciar el 2026-B o durante el semestre.
+          const r = z.azar();
           const alta =
-            z.azar() < 0.75
-              ? sumarDias(INICIO_PRESTAMOS, z.entero(-10, 4))
-              : sumarDias(INICIO_PRESTAMOS, z.entero(5, 200));
-          const nacimiento =
+            r < 0.65
+              ? sumarDias(INICIO_PRESTAMOS, z.entero(-7, 3))
+              : r < 0.85
+                ? sumarDias(INICIO_SEMESTRE_B, z.entero(-3, 5))
+                : sumarDias(INICIO_PRESTAMOS, z.entero(5, 230));
+          // Estudiantes de 17 a 26 años; los de 17 son ingresantes 2026.
+          const anioNacimiento =
             categoria === 'ESTUDIANTE'
-              ? `${z.entero(2008, 2014)}-${String(z.entero(1, 12)).padStart(2, '0')}-${String(z.entero(1, 28)).padStart(2, '0')}`
-              : `${z.entero(1966, 1996)}-${String(z.entero(1, 12)).padStart(2, '0')}-${String(z.entero(1, 28)).padStart(2, '0')}`;
+              ? z.ponderado(
+                  [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009],
+                  (a) => (a <= 2001 ? 1 : a === 2009 ? 1 : 3),
+                )
+              : z.entero(1962, 1994);
+          const nacimiento = `${anioNacimiento}-${String(z.entero(1, 12)).padStart(2, '0')}-${String(z.entero(1, 28)).padStart(2, '0')}`;
+          const ingreso = Math.min(2026, Math.max(2018, anioNacimiento + 18));
           const menor = edadAl(nacimiento, alta) < 18;
           const apoderado = menor
             ? `${z.elegir(z.azar() < 0.5 ? NOMBRES_MUJER : NOMBRES_HOMBRE)} ${paterno} ${z.elegir(APELLIDOS)}`
@@ -297,6 +323,8 @@ async function main() {
                 : categoria === 'ESTUDIANTE'
                   ? dni(['70', '71', '72'])
                   : dni(['29', '30', '40', '41', '42', '43', '44', '45', '46']),
+              codigo: categoria === 'ESTUDIANTE' ? cui(ingreso) : null,
+              escuela: ESCUELA,
               nombres,
               apellidos: `${paterno} ${materno}`,
               categoria,
@@ -333,16 +361,16 @@ async function main() {
         if (fecha >= VACACIONES[0] && fecha <= VACACIONES[1]) return 0.15;
         const mes = Number(fecha.slice(5, 7));
         return (
+          // Picos en parciales (junio, octubre) y finales (julio, noviembre).
           {
-            3: 0.6,
-            4: 0.9,
-            5: 1.1,
-            6: 1.0,
-            7: 0.8,
-            8: 1.0,
-            9: 1.15,
-            10: 1.1,
-            11: 0.85,
+            4: 0.8,
+            5: 1.0,
+            6: 1.2,
+            7: 1.25,
+            8: 0.7,
+            9: 0.9,
+            10: 1.2,
+            11: 1.3,
             12: 1.0,
           }[mes] ?? 1
         );
@@ -415,7 +443,11 @@ async function main() {
           const ej = z.ponderado(disponibles, (e) => e.obra.peso);
 
           const creado = enHorario(d);
-          const vence = habiles.sumar(d);
+          let vence = habiles.sumar(d);
+          // RN-10: algunos renuevan el último día del plazo (una sola vez).
+          const renueva = z.azar() < 0.12 && vence < hoy;
+          const plazoOriginal = vence;
+          if (renueva) vence = habiles.sumar(plazoOriginal);
           // ¿Cuándo devolverá? A tiempo, tarde o todavía no.
           const tarde = z.azar() < lector.tardanza;
           let devuelve = tarde
@@ -423,7 +455,9 @@ async function main() {
                 vence,
                 z.azar() < 0.6 ? z.entero(1, 6) : z.entero(7, 30),
               )
-            : sumarDias(d, z.entero(1, 3));
+            : renueva
+              ? sumarDias(plazoOriginal, z.entero(1, 3))
+              : sumarDias(d, z.entero(1, 3));
           if (devuelve > vence && !tarde) devuelve = vence;
           while (!habiles.esHabil(new Date(`${devuelve}T12:00:00Z`))) {
             devuelve = sumarDias(devuelve, 1);
@@ -437,6 +471,7 @@ async function main() {
             fecha_devolucion: vence,
             fecha_devuelto: null,
             estado: 'VIGENTE',
+            renovaciones: renueva ? 1 : 0,
             justificacion:
               lector.tardiasSeguidas === 1 ? z.elegir(JUSTIFICACIONES) : null,
             creado_por: atendio,
