@@ -1,7 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import ExcelJS from 'exceljs';
 import { DataSource } from 'typeorm';
+import { CategoriaLector } from '../lectores/entities/lector.entity';
 import { VencidosService } from '../prestamos/vencidos.service';
+import type { IndicadoresDto } from './dto/indicadores.dto';
 import { generarExcelIndicadores } from './exportadores/excel-indicadores';
 import {
   IndicadoresService,
@@ -133,5 +135,73 @@ describe('IndicadoresService (ADR-022)', () => {
       'Lectores más activos',
       'Por día',
     ]);
+  });
+
+  it('el Excel lleva cada fila con su dato y nombres legibles', async () => {
+    const datos: IndicadoresDto = {
+      desde: '2026-08-01',
+      hasta: '2026-12-09',
+      generadoEn: ahora.toISOString(),
+      kpis: {
+        prestamos: 40,
+        lectoresAtendidos: 12,
+        devueltos: 30,
+        devueltosConAtraso: 4,
+        tasaAtraso: null,
+        promedioDiasPrestamo: null,
+        renovados: 3,
+        activosHoy: 2,
+        vencidosHoy: 1,
+        usoColeccion: null,
+      },
+      porMes: [{ mes: '2026-09', prestamos: 40, devueltos: 30, conAtraso: 4 }],
+      porDiaSemana: [{ dia: 3, prestamos: 9 }],
+      obrasMasPedidas: [
+        {
+          id: 'o-1',
+          titulo: 'Código limpio',
+          autores: 'Robert C. Martin',
+          categoria: 'Ingeniería de software',
+          prestamos: 7,
+          ejemplares: 2,
+        },
+      ],
+      porCategoriaObra: [{ categoria: 'Bases de datos', prestamos: 5 }],
+      porCategoriaLector: [
+        { categoria: CategoriaLector.DOCENTE, prestamos: 6 },
+      ],
+      lectoresMasActivos: [
+        {
+          nombre: 'Ana Quispe',
+          dni: '****5678',
+          codigo: null,
+          categoria: CategoriaLector.ESTUDIANTE,
+          prestamos: 9,
+          conAtraso: 1,
+        },
+      ],
+    };
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(
+      (await generarExcelIndicadores(datos)) as unknown as ArrayBuffer,
+    );
+    const fila = (hoja: string, n = 2) =>
+      (libro.getWorksheet(hoja)!.getRow(n).values as unknown[]).slice(1);
+
+    expect(fila('Resumen', 7)).toEqual([
+      'Tasa de devoluciones tardías (%)',
+      '—',
+    ]);
+    expect(fila('Por tipo de lector')).toEqual(['Docente', 6]);
+    expect(fila('Lectores más activos')).toEqual([
+      'Ana Quispe',
+      '****5678',
+      '',
+      'Estudiante',
+      9,
+      1,
+    ]);
+    expect(fila('Por día')).toEqual(['Miércoles', 9]);
+    expect(fila('Obras más pedidas')[0]).toBe('Código limpio');
   });
 });
