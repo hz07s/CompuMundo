@@ -10,6 +10,8 @@ import { CatalogoArchivosController } from './importacion/catalogo-archivos.cont
 import { ImportacionCatalogoService } from './importacion/importacion-catalogo.service';
 import { ObrasController } from './obras.controller';
 import { ObrasService } from './obras.service';
+import { CatalogoPublicoController } from './publico/catalogo-publico.controller';
+import { CatalogoPublicoService } from './publico/catalogo-publico.service';
 
 /** Obras y ejemplares (HU-002) */
 @Module({
@@ -18,12 +20,14 @@ import { ObrasService } from './obras.service';
     ObrasController,
     EjemplaresController,
     CatalogoArchivosController,
+    CatalogoPublicoController,
   ],
   providers: [
     CodigoEjemplarService,
     ObrasService,
     EjemplaresService,
     ImportacionCatalogoService,
+    CatalogoPublicoService,
   ],
   exports: [CodigoEjemplarService],
 })

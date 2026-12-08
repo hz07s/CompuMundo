@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import {
+  Link,
   Navigate,
   useLocation,
   useNavigate,
@@ -8,7 +9,7 @@ import {
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import EstadoApi from '../components/EstadoApi'
 import { googleClientId } from '../config'
-import { destinoTrasLogin, INICIO_POR_ROL } from '../features/auth/rutas'
+import { destinoTrasLogin, INICIO_POR_ROL, RUTAS } from '../features/auth/rutas'
 import { useAuth } from '../features/auth/useAuth'
 import { normalizarError } from '../services/apiError'
 
@@ -157,6 +158,11 @@ export default function LoginPage() {
         )}
 
         <EstadoApi />
+
+        <p className="ayuda enlace-publico">
+          ¿Busca un libro? <Link to={RUTAS.consulta}>Consulte el catálogo</Link>{' '}
+          sin iniciar sesión.
+        </p>
       </form>
     </main>
   )

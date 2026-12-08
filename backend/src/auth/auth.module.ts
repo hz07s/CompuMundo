@@ -27,7 +27,14 @@ export const MENSAJE_DEMASIADOS_INTENTOS =
     // pruebas automáticas, que inician sesión muchas veces desde la misma IP.
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: INTENTOS_LOGIN_POR_MINUTO }],
-      errorMessage: MENSAJE_DEMASIADOS_INTENTOS,
+      // El catálogo público (ADR-023) comparte el límite por IP, con su propio mensaje.
+      errorMessage: (contexto) =>
+        contexto
+          .switchToHttp()
+          .getRequest<{ url?: string }>()
+          .url?.startsWith('/publico/')
+          ? 'Demasiadas consultas seguidas. Espere un minuto e intente de nuevo'
+          : MENSAJE_DEMASIADOS_INTENTOS,
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     JwtModule.registerAsync({

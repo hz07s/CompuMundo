@@ -50,3 +50,10 @@ Supuestos para la biblioteca de la Escuela Profesional de Ingeniería de Sistema
 | HU-003 | Código universitario | Opcional y único; en la UNSA es el CUI de 8 dígitos. La verificación acepta DNI o código. | Supuesto, confirmar con el PO |
 | HU-003 | Nómina de lectores | Un DNI ya registrado se omite al importar; los datos se corrigen con la edición (HU-011). | Supuesto, confirmar con el PO |
 | Indicadores | Semestres del tablero | 2026-A de marzo a julio y 2026-B de agosto a diciembre; solo afecta a los atajos de periodo. | Supuesto, confirmar con el PO |
+
+## Catálogo público (ADR-023)
+
+| ID | Pendiente | Supuesto adoptado | Estado |
+| --- | --- | --- | --- |
+| ADR-023 | Qué muestra el catálogo público | Datos bibliográficos, ejemplares totales y disponibles, y la fecha pactada más próxima de devolución si no hay ninguno. Sin códigos ni datos de lectores. | Supuesto, confirmar con el PO |
+| ADR-023 | Límite de consultas | 120 por minuto e IP. | Supuesto |

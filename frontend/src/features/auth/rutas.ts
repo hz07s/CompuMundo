@@ -2,6 +2,8 @@ import type { Rol } from './types'
 
 export const RUTAS = {
   login: '/login',
+  /** Catálogo público, sin sesión (ADR-023). */
+  consulta: '/consulta',
   accesoDenegado: '/acceso-denegado',
   usuarios: '/admin/usuarios',
   respaldos: '/admin/respaldos',

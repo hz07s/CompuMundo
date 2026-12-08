@@ -23,6 +23,7 @@ import {
 } from './dto/obra-response.dto';
 import { Ejemplar, EstadoEjemplar } from './entities/ejemplar.entity';
 import { Obra } from './entities/obra.entity';
+import { SIN_TILDES, escaparLike, sinTildes } from '../common/utils/busqueda';
 
 /**
  * HU-002 · Coherencia de las fechas de la obra respecto de hoy en Lima: la
@@ -52,22 +53,6 @@ export function erroresDeFechasObra(
     ];
   }
   return errores;
-}
-
-/** Minúsculas y sin tildes, en SQL, para buscar «rios» y encontrar «Ríos». */
-const SIN_TILDES = (expr: string) =>
-  `translate(lower(${expr}), 'áéíóúüñàèìòù', 'aeiouunaeiou')`;
-
-function sinTildes(texto: string): string {
-  return texto
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-/** Escapa los comodines de LIKE para que la búsqueda sea literal. */
-function escaparLike(texto: string): string {
-  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 interface Conteo {
