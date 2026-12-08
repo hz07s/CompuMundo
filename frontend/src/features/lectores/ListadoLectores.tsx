@@ -88,7 +88,7 @@ export default function ListadoLectores({ version, onEditar }: Props) {
             type="search"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Nombre, apellido o últimos 4 dígitos del DNI"
+            placeholder="Nombre, código universitario o últimos 4 dígitos del DNI"
             maxLength={100}
           />
         </div>
@@ -152,6 +152,7 @@ export default function ListadoLectores({ version, onEditar }: Props) {
                 <tr>
                   <th scope="col">Apellidos y nombres</th>
                   <th scope="col">DNI</th>
+                  <th scope="col">Código</th>
                   <th scope="col">Categoría</th>
                   <th scope="col">Nacimiento</th>
                   <th scope="col">Última modificación</th>
@@ -170,7 +171,13 @@ export default function ListadoLectores({ version, onEditar }: Props) {
                       {l.esMenor && <span className="etiqueta">Menor</span>}
                     </td>
                     <td className="nowrap">{l.dni}</td>
-                    <td>{NOMBRE_CATEGORIA[l.categoria]}</td>
+                    <td className="nowrap">{l.codigo ?? '—'}</td>
+                    <td>
+                      {NOMBRE_CATEGORIA[l.categoria]}
+                      {l.escuela && (
+                        <span className="ayuda bloque">{l.escuela}</span>
+                      )}
+                    </td>
                     <td className="nowrap">
                       {formatearFecha(l.fechaNacimiento)}
                     </td>

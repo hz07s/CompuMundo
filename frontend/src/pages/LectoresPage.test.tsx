@@ -15,6 +15,8 @@ const registrado: LectorRegistrado = {
   apellidos: 'Quispe',
   categoria: 'ESTUDIANTE',
   fechaNacimiento: '2000-05-10',
+  codigo: null,
+  escuela: null,
   esMenor: false,
   apoderadoNombre: null,
   apoderadoDni: null,
@@ -48,6 +50,9 @@ function nacidoHaceAnios(anios: number) {
 
 describe('LectoresPage (HU-003)', () => {
   beforeEach(() => {
+    vi.mocked(lectoresApi.escuelas).mockResolvedValue([
+      'Ingeniería de Sistemas',
+    ])
     // HU-009: la página también muestra el listado de lectores.
     vi.mocked(lectoresApi.listar).mockResolvedValue({
       data: [],

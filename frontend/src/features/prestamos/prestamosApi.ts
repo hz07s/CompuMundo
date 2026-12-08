@@ -8,6 +8,7 @@ import type {
   PrestamoActivo,
   PrestamoRegistrado,
   PrestamosPaginados,
+  RenovacionRegistrada,
 } from './types'
 
 export const prestamosApi = {
@@ -26,11 +27,16 @@ export const prestamosApi = {
     return data
   },
 
-  /** Verificación presencial: datos del lector con el DNI completo. El DNI va en el cuerpo, no en la URL. */
-  async verificarLector(dni: string) {
+  /**
+   * Verificación presencial: datos del lector con el DNI completo. Acepta el
+   * DNI (8 dígitos; el backend también lo prueba como CUI) o el código
+   * universitario (ADR-022). Va en el cuerpo, no en la URL.
+   */
+  async verificarLector(dniOCodigo: string) {
+    const valor = dniOCodigo.trim()
     const { data } = await api.post<LectorVerificacion>(
       '/lectores/verificacion',
-      { dni },
+      /^\d{8}$/.test(valor) ? { dni: valor } : { codigo: valor },
     )
     return data
   },
@@ -55,9 +61,22 @@ export const prestamosApi = {
     return data
   },
 
-  async devolver(prestamoId: string) {
+  /** Con `diferida`, devolución anotada en la planilla de contingencia (R-07). */
+  async devolver(
+    prestamoId: string,
+    diferida?: { fechaDevuelto: string; motivoContingencia: string },
+  ) {
     const { data } = await api.patch<DevolucionRegistrada>(
       `/prestamos/${prestamoId}/devolucion`,
+      diferida,
+    )
+    return data
+  },
+
+  /** RN-10: extiende el plazo a hoy + 3 días hábiles. */
+  async renovar(prestamoId: string) {
+    const { data } = await api.patch<RenovacionRegistrada>(
+      `/prestamos/${prestamoId}/renovacion`,
     )
     return data
   },

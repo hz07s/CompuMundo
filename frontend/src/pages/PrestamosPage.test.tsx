@@ -18,6 +18,8 @@ vi.mock('../features/prestamos/prestamosApi')
 const lectorLibre: LectorVerificacion = {
   id: 'l-1',
   dni: '45678912',
+  codigo: null,
+  escuela: null,
   nombres: 'Ana',
   apellidos: 'Quispe',
   categoria: 'ESTUDIANTE',
@@ -78,7 +80,7 @@ async function verificarLector(
   user: ReturnType<typeof userEvent.setup>,
   dni = '45678912',
 ) {
-  await user.type(screen.getByLabelText('DNI del lector'), dni)
+  await user.type(screen.getByLabelText('DNI o código universitario'), dni)
   await user.click(screen.getByRole('button', { name: 'Verificar lector' }))
 }
 
@@ -161,7 +163,9 @@ describe('PrestamosPage (HU-004, ST-30)', () => {
     await verificarLector(user, '123')
 
     expect(
-      screen.getByText('El DNI debe tener exactamente 8 dígitos numéricos'),
+      screen.getByText(
+        'Escriba el DNI (8 dígitos) o el código universitario del lector',
+      ),
     ).toBeInTheDocument()
     expect(prestamosApi.verificarLector).not.toHaveBeenCalled()
   })

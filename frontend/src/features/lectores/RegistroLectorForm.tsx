@@ -22,6 +22,8 @@ const VACIO: FormularioLector = {
   apellidos: '',
   categoria: '',
   fechaNacimiento: '',
+  codigo: '',
+  escuela: '',
   apoderadoDni: '',
   apoderadoNombre: '',
   consentimientoApoderado: false,
@@ -32,6 +34,8 @@ interface Props {
   onRegistrado: (lector: LectorRegistrado) => void
   lector?: LectorRegistrado
   onCancelar?: () => void
+  /** Escuelas en uso, para sugerirlas. */
+  escuelas?: string[]
 }
 
 function desdeLector(l: LectorRegistrado): FormularioLector {
@@ -41,6 +45,8 @@ function desdeLector(l: LectorRegistrado): FormularioLector {
     apellidos: l.apellidos,
     categoria: l.categoria,
     fechaNacimiento: l.fechaNacimiento,
+    codigo: l.codigo ?? '',
+    escuela: l.escuela ?? '',
     apoderadoDni: '',
     apoderadoNombre: l.apoderadoNombre ?? '',
     consentimientoApoderado: l.consentimientoApoderado,
@@ -56,6 +62,7 @@ export default function RegistroLectorForm({
   onRegistrado,
   lector,
   onCancelar,
+  escuelas = [],
 }: Props) {
   const editando = !!lector
   const [form, setForm] = useState<FormularioLector>(
@@ -93,6 +100,8 @@ export default function RegistroLectorForm({
       apellidos: form.apellidos.trim(),
       categoria: form.categoria as CategoriaLector,
       fechaNacimiento: form.fechaNacimiento,
+      ...(form.codigo?.trim() && { codigo: form.codigo.trim().toUpperCase() }),
+      ...(form.escuela?.trim() && { escuela: form.escuela.trim() }),
       ...(menor && {
         ...(apoderadoDni && { apoderadoDni }),
         apoderadoNombre: form.apoderadoNombre.trim(),
@@ -111,8 +120,14 @@ export default function RegistroLectorForm({
       onRegistrado(guardado)
     } catch (error) {
       const { status, mensaje, campos } = normalizarError(error)
-      // Un DNI repetido (409) se señala junto al campo DNI.
-      setErrores(status === 409 ? { dni: mensaje } : (campos as ErroresLector))
+      // Un DNI o código repetido (409) se señala junto a su campo.
+      setErrores(
+        status === 409
+          ? /código/i.test(mensaje)
+            ? { codigo: mensaje }
+            : { dni: mensaje }
+          : (campos as ErroresLector),
+      )
       setErrorGeneral(mensaje)
       enfocarPrimerError(formulario)
     } finally {
@@ -217,6 +232,41 @@ export default function RegistroLectorForm({
             onChange={(e) => cambiar('fechaNacimiento', e.target.value)}
           />
           {error('fechaNacimiento')}
+        </div>
+      </div>
+
+      <div className="fila">
+        <div>
+          <label htmlFor="codigo">
+            Código universitario <span className="opcional">(opcional)</span>
+          </label>
+          <input
+            {...props('codigo')}
+            value={form.codigo}
+            onChange={(e) => cambiar('codigo', e.target.value)}
+            maxLength={20}
+            autoComplete="off"
+            placeholder="CUI del carné"
+          />
+          {error('codigo')}
+        </div>
+        <div>
+          <label htmlFor="escuela">
+            Escuela profesional <span className="opcional">(opcional)</span>
+          </label>
+          <input
+            {...props('escuela')}
+            value={form.escuela}
+            onChange={(e) => cambiar('escuela', e.target.value)}
+            maxLength={100}
+            list="escuelas-sugeridas"
+          />
+          <datalist id="escuelas-sugeridas">
+            {escuelas.map((e) => (
+              <option key={e} value={e} />
+            ))}
+          </datalist>
+          {error('escuela')}
         </div>
       </div>
 

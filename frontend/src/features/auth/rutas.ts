@@ -11,6 +11,7 @@ export const RUTAS = {
   devolucion: '/prestamos/devolucion',
   historial: '/prestamos/historial',
   morosidad: '/reportes/morosidad',
+  indicadores: '/reportes/indicadores',
 } as const
 
 /** Módulo al que llega cada rol después de iniciar sesión (HU-001 #1). */
@@ -30,6 +31,7 @@ export const ROLES_POR_RUTA: Record<string, Rol[]> = {
   // HU-008: el historial lo consultan ambos roles.
   [RUTAS.historial]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   [RUTAS.morosidad]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
+  [RUTAS.indicadores]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   // El Administrador consulta al lector (DNI completo) y lo desbloquea (RNF-02, RN-02).
   [RUTAS.prestamos]: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
 }

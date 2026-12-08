@@ -6,7 +6,8 @@ export default function DevolucionPage() {
     <main className="page">
       <h1>Devolución de ejemplares</h1>
       <p className="subtitulo">
-        Escanee o escriba el código del ejemplar que el lector entrega.
+        Escanee o escriba el código del ejemplar que el lector entrega. Si solo
+        quiere extender el plazo, puede renovar el préstamo una vez.
       </p>
       <DevolucionEjemplar />
     </main>

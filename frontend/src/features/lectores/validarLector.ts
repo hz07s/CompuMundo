@@ -8,6 +8,10 @@ export interface FormularioLector {
   apoderadoDni: string
   apoderadoNombre: string
   consentimientoApoderado: boolean
+  /** Código universitario (CUI) o institucional, opcional (ADR-022). */
+  codigo?: string
+  /** Escuela profesional o dependencia, opcional. */
+  escuela?: string
 }
 
 export type ErroresLector = Partial<Record<keyof FormularioLector, string>>
@@ -17,6 +21,8 @@ export const MENSAJE_FORMATO_DNI =
   'El DNI debe tener exactamente 8 dígitos numéricos'
 
 const FORMATO_DNI = /^\d{8}$/
+/** Igual que el backend: de 4 a 20 letras, dígitos o guiones. */
+const FORMATO_CODIGO = /^[A-Za-z0-9-]{4,20}$/
 /** Letras (con tildes y ñ), espacios, apóstrofo, punto y guion: igual que el backend. */
 const NOMBRE_PERSONA = /^[\p{L}][\p{L}\p{M} '.-]*$/u
 const MENSAJE_NOMBRE = 'solo admite letras, espacios, apóstrofos y guiones'
@@ -81,6 +87,10 @@ export function validarLector(
     errores.apellidos = `El apellido ${MENSAJE_NOMBRE}`
   }
   if (!form.categoria) errores.categoria = 'La categoría es obligatoria'
+  const codigo = form.codigo?.trim() ?? ''
+  if (codigo && !FORMATO_CODIGO.test(codigo)) {
+    errores.codigo = 'El código debe tener de 4 a 20 letras, dígitos o guiones'
+  }
 
   if (!form.fechaNacimiento) {
     errores.fechaNacimiento = 'La fecha de nacimiento es obligatoria'

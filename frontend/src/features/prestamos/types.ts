@@ -6,6 +6,9 @@ export type EstadoMorosidad = 'LIBRE' | 'ADVERTENCIA' | 'BLOQUEADO'
 export interface LectorVerificacion {
   id: string
   dni: string
+  /** Código universitario y escuela (ADR-022). */
+  codigo: string | null
+  escuela: string | null
   nombres: string
   apellidos: string
   categoria: CategoriaLector
@@ -35,6 +38,9 @@ export interface NuevoPrestamo {
   lectorId: string
   codigoEjemplar: string
   justificacion?: string
+  /** R-07: préstamo anotado en la planilla de contingencia. */
+  fechaPrestamo?: string
+  motivoContingencia?: string
 }
 
 export interface PrestamoRegistrado {
@@ -64,6 +70,18 @@ export interface PrestamoActivo {
   fechaDevolucion: string
   ejemplar: { codigo: string; titulo: string }
   lector: { nombres: string; apellidos: string; dni: string }
+  /** RN-10: renovaciones hechas y si se puede renovar ahora. */
+  renovaciones: number
+  renovable: boolean
+}
+
+/** Respuesta de PATCH /prestamos/:id/renovacion (RN-10). */
+export interface RenovacionRegistrada {
+  id: string
+  fechaDevolucionAnterior: string
+  fechaDevolucion: string
+  renovaciones: number
+  ejemplar: { codigo: string; titulo: string }
 }
 
 /** Respuesta de PATCH /prestamos/:id/devolucion. */
