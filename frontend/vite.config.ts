@@ -10,5 +10,13 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
     clearMocks: true,
+    // D-16: cobertura del frontend con umbral mínimo, igual que en el backend.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
+      reporter: ['text-summary', 'text'],
+      thresholds: { lines: 75, statements: 75, functions: 70, branches: 70 },
+    },
   },
 })
