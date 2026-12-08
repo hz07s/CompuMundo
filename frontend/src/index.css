@@ -1053,6 +1053,10 @@ textarea:disabled {
   text-align: center;
 }
 
+.estado-api > * + * {
+  margin-top: 0.25rem;
+}
+
 /* ── Páginas de error ──────────────────────────────────────── */
 .pagina-error {
   max-width: 34rem;
