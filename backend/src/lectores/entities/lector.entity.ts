@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -26,6 +27,15 @@ export class Lector extends EntidadAuditada {
   /** DNI completo: solo se expone enmascarado, salvo en la verificación presencial (RNF-02). */
   @Column({ type: 'char', length: 8, unique: true })
   dni!: string;
+
+  /** Código universitario (CUI en la UNSA) o institucional; opcional y único (ADR-022). */
+  @Index('UQ_lectores_codigo', { unique: true, where: '"codigo" IS NOT NULL' })
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  codigo!: string | null;
+
+  /** Escuela profesional o dependencia del lector (ADR-022). */
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  escuela!: string | null;
 
   @Column({ length: 100 })
   nombres!: string;

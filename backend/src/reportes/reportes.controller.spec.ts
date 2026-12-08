@@ -5,6 +5,7 @@ import { VencidosService } from '../prestamos/vencidos.service';
 import { Rol } from '../usuarios/rol.enum';
 import { MorosidadResponseDto } from './dto/morosidad.dto';
 import { ReportesController } from './reportes.controller';
+import { IndicadoresService } from './indicadores.service';
 import { ReportesService } from './reportes.service';
 
 /** HU-006 · Controladores del reporte de morosidad y del marcado manual (D-17). */
@@ -26,9 +27,10 @@ describe('ReportesController (HU-006) y VencidosController (RN-06)', () => {
     ],
   };
   const morosidad = jest.fn().mockResolvedValue(reporte);
-  const controller = new ReportesController({
-    morosidad,
-  } as unknown as ReportesService);
+  const controller = new ReportesController(
+    { morosidad } as unknown as ReportesService,
+    {} as IndicadoresService,
+  );
 
   const cabeceras = (archivo: StreamableFile) => archivo.getHeaders();
 

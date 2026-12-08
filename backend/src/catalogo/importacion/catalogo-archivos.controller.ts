@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Controller,
   Get,
   Post,
@@ -7,7 +6,6 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -24,6 +22,12 @@ import {
 } from '@nestjs/swagger';
 import type { UsuarioAutenticado } from '../../auth/auth.types';
 import { Roles } from '../../auth/decorators/roles.decorator';
+import {
+  CUERPO_ARCHIVO,
+  exigirArchivo,
+  interceptorArchivo,
+  type ArchivoSubido,
+} from '../../common/importacion/archivo-subido';
 import { UsuarioActual } from '../../auth/decorators/usuario-actual.decorator';
 import { hoyEnLima } from '../../prestamos/dias-habiles.service';
 import { CONTENT_TYPE_XLSX } from '../../common/utils/excel';
@@ -36,45 +40,6 @@ import {
   VistaPreviaImportacionDto,
 } from './importacion.dto';
 import { generarPlantillaCsv, generarPlantillaXlsx } from './plantilla';
-
-export const MAX_BYTES_IMPORTACION = 5 * 1024 * 1024;
-
-/** Archivo subido (multer en memoria). */
-interface ArchivoSubido {
-  buffer: Buffer;
-  originalname: string;
-  size: number;
-}
-
-const CUERPO_ARCHIVO = {
-  schema: {
-    type: 'object',
-    required: ['archivo'],
-    properties: {
-      archivo: {
-        type: 'string',
-        format: 'binary',
-        description: 'Plantilla del catálogo en .xlsx o .csv (máx. 5 MB)',
-      },
-    },
-  },
-};
-
-const interceptorArchivo = FileInterceptor('archivo', {
-  limits: { fileSize: MAX_BYTES_IMPORTACION, files: 1 },
-});
-
-function exigirArchivo(archivo?: ArchivoSubido): Buffer {
-  if (!archivo?.buffer?.length) {
-    const mensaje = 'Adjunte el archivo del catálogo (.xlsx o .csv)';
-    throw new BadRequestException({
-      error: 'Bad Request',
-      message: mensaje,
-      errors: { archivo: [mensaje] },
-    });
-  }
-  return archivo.buffer;
-}
 
 @ApiTags('catalogo')
 @ApiBearerAuth()

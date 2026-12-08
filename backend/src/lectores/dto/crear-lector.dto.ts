@@ -12,6 +12,9 @@ import {
 import { Trim } from '../../common/decorators/trim.decorator';
 import { CategoriaLector } from '../entities/lector.entity';
 
+/** Código universitario o institucional: letras, dígitos y guion (ADR-022). */
+export const CODIGO_LECTOR = /^[A-Za-z0-9-]{4,20}$/;
+
 /** Letras (con tildes y ñ), espacios, apóstrofo, punto y guion. */
 export const NOMBRE_PERSONA = /^[\p{L}][\p{L}\p{M} '.-]*$/u;
 const MENSAJE_NOMBRE = 'solo admite letras, espacios, apóstrofos y guiones';
@@ -43,6 +46,30 @@ export class CrearLectorDto {
   @MaxLength(100, { message: 'Los apellidos admiten hasta 100 caracteres' })
   @Matches(NOMBRE_PERSONA, { message: `El apellido ${MENSAJE_NOMBRE}` })
   apellidos!: string;
+
+  @ApiPropertyOptional({
+    example: '20231234',
+    description:
+      'Código universitario (CUI) o institucional; único. Opcional (ADR-022).',
+  })
+  @Trim()
+  @IsOptional()
+  @IsString({ message: 'El código debe ser texto' })
+  @Matches(CODIGO_LECTOR, {
+    message: 'El código debe tener de 4 a 20 letras, dígitos o guiones',
+  })
+  codigo?: string;
+
+  @ApiPropertyOptional({
+    example: 'Ingeniería de Sistemas',
+    maxLength: 100,
+    description: 'Escuela profesional o dependencia (ADR-022)',
+  })
+  @Trim()
+  @IsOptional()
+  @IsString({ message: 'La escuela debe ser texto' })
+  @MaxLength(100, { message: 'La escuela admite hasta 100 caracteres' })
+  escuela?: string;
 
   @ApiProperty({ enum: CategoriaLector, enumName: 'CategoriaLector' })
   @IsNotEmpty({ message: 'La categoría es obligatoria' })

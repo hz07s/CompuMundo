@@ -67,6 +67,17 @@ export class LectoresController {
     return this.lectores.crear(dto, usuario);
   }
 
+  @Get('escuelas')
+  @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
+  @ApiOperation({
+    summary: 'Escuelas profesionales en uso',
+    description: 'Para sugerirlas al registrar un lector (ADR-022).',
+  })
+  @ApiOkResponse({ type: [String] })
+  escuelas(): Promise<string[]> {
+    return this.lectores.escuelas();
+  }
+
   @Get()
   @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
   @ApiOperation({
@@ -111,9 +122,11 @@ export class LectoresController {
       'Único contexto donde el DNI se devuelve completo (RNF-02), para el Bibliotecario y el Administrador. El DNI viaja en el cuerpo para no quedar en la URL ni en los logs. El DNI del apoderado sigue enmascarado.',
   })
   @ApiOkResponse({ type: LectorVerificacionDto })
-  @ApiBadRequestResponse({ description: 'DNI con formato inválido' })
+  @ApiBadRequestResponse({
+    description: 'Sin DNI ni código, o DNI con formato inválido',
+  })
   @ApiNotFoundResponse({ description: 'El lector no está registrado' })
   verificar(@Body() dto: VerificarLectorDto): Promise<LectorVerificacionDto> {
-    return this.lectores.verificar(dto.dni);
+    return this.lectores.verificar(dto);
   }
 }

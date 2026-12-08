@@ -16,9 +16,12 @@ import {
   ConsultarLectoresDto,
   LectoresPaginadosDto,
 } from './dto/consultar-lectores.dto';
-import { CrearLectorDto } from './dto/crear-lector.dto';
+import { CODIGO_LECTOR, CrearLectorDto } from './dto/crear-lector.dto';
 import { LectorResponseDto } from './dto/lector-response.dto';
-import { LectorVerificacionDto } from './dto/verificar-lector.dto';
+import {
+  LectorVerificacionDto,
+  VerificarLectorDto,
+} from './dto/verificar-lector.dto';
 import { esAnteriorAlMinimo, esFechaFutura, esMenorDeEdad } from './edad';
 import { Lector } from './entities/lector.entity';
 import { DNI_VALIDATOR } from './validacion/dni-validator.interface';
@@ -27,6 +30,8 @@ import type { IDniValidator } from './validacion/dni-validator.interface';
 const MENSAJE_FORMATO_DNI = 'El DNI debe tener exactamente 8 dígitos numéricos';
 const UNIQUE_VIOLATION = '23505';
 export const MENSAJE_DNI_DUPLICADO = 'El DNI ya está registrado';
+export const MENSAJE_CODIGO_DUPLICADO =
+  'El código universitario ya está registrado';
 const CON_TILDE = 'áéíóúüñÁÉÍÓÚÜÑ';
 const SIN_TILDE = 'aeiouunAEIOUUN';
 
@@ -36,6 +41,12 @@ function escaparLike(texto: string): string {
 }
 
 type ErroresCampo = Record<string, string[]>;
+
+/** El código se guarda en mayúsculas; vacío equivale a no tenerlo. */
+export function normalizarCodigo(codigo?: string | null): string | null {
+  const limpio = codigo?.trim().toUpperCase();
+  return limpio ? limpio : null;
+}
 
 @Injectable()
 export class LectoresService {
@@ -66,11 +77,17 @@ export class LectoresService {
     if (await this.lectores.existsBy({ dni: dto.dni })) {
       throw new ConflictException(MENSAJE_DNI_DUPLICADO);
     }
+    const codigo = normalizarCodigo(dto.codigo);
+    if (codigo && (await this.lectores.existsBy({ codigo }))) {
+      throw new ConflictException(MENSAJE_CODIGO_DUPLICADO);
+    }
 
     try {
       const lector = await this.lectores.save(
         this.lectores.create({
           dni: dto.dni,
+          codigo,
+          escuela: dto.escuela || null,
           nombres: dto.nombres,
           apellidos: dto.apellidos,
           categoria: dto.categoria,
@@ -92,7 +109,7 @@ export class LectoresService {
         (error.driverError as { code?: string } | undefined)?.code ===
           UNIQUE_VIOLATION
       ) {
-        throw new ConflictException(MENSAJE_DNI_DUPLICADO);
+        throw this.conflictoDeUnicidad(error);
       }
       throw error;
     }
@@ -103,17 +120,29 @@ export class LectoresService {
    * contexto que devuelve el DNI del lector completo. El del apoderado va enmascarado.
    */
   async verificar(
-    dni: string,
+    { dni, codigo }: VerificarLectorDto,
     hoy: Date = new Date(),
   ): Promise<LectorVerificacionDto> {
-    if (!(await this.dniValidator.validar(dni))) {
-      throw new BadRequestException({
-        error: 'Bad Request',
-        message: 'Datos inválidos',
-        errors: { dni: [MENSAJE_FORMATO_DNI] },
+    let lector: Lector | null = null;
+    if (codigo && !dni) {
+      lector = await this.lectores.findOneBy({
+        codigo: normalizarCodigo(codigo) ?? '',
+        activo: true,
       });
+    } else {
+      if (!dni || !(await this.dniValidator.validar(dni))) {
+        throw new BadRequestException({
+          error: 'Bad Request',
+          message: 'Datos inválidos',
+          errors: { dni: [MENSAJE_FORMATO_DNI] },
+        });
+      }
+      // ADR-022: el CUI de la UNSA también tiene 8 dígitos; si no es un DNI
+      // registrado, se prueba como código universitario.
+      lector =
+        (await this.lectores.findOneBy({ dni, activo: true })) ??
+        (await this.lectores.findOneBy({ codigo: dni, activo: true }));
     }
-    const lector = await this.lectores.findOneBy({ dni, activo: true });
     if (!lector) {
       throw new NotFoundException(
         'El lector no está registrado. Debe registrarlo primero',
@@ -126,6 +155,8 @@ export class LectoresService {
     return {
       id: lector.id,
       dni: lector.dni,
+      codigo: lector.codigo,
+      escuela: lector.escuela,
       nombres: lector.nombres,
       apellidos: lector.apellidos,
       categoria: lector.categoria,
@@ -156,23 +187,26 @@ export class LectoresService {
     if (categoria) consulta.andWhere('l.categoria = :categoria', { categoria });
     if (q) {
       if (/^\d{8}$/.test(q)) {
-        consulta.andWhere('l.dni = :dni', { dni: q });
+        // DNI o CUI (los dos tienen 8 dígitos).
+        consulta.andWhere('(l.dni = :dni OR l.codigo = :dni)', { dni: q });
       } else if (/^\d{4}$/.test(q)) {
         consulta.andWhere('right(l.dni, 4) = :fin', { fin: q });
       } else {
+        // Un texto con forma de código universitario también busca el código exacto.
+        const codigo =
+          /\d/.test(q) && CODIGO_LECTOR.test(q) ? q.toUpperCase() : null;
         // Cada palabra debe aparecer en nombres o apellidos, sin importar tildes.
         q.split(/\s+/).forEach((palabra, i) => {
           const parametro = `p${i}`;
           consulta.andWhere(
-            new Brackets((w) =>
-              w
-                .where(
-                  `translate(lower(l.nombres), :conTilde, :sinTilde) LIKE translate(lower(:${parametro}), :conTilde, :sinTilde)`,
-                )
-                .orWhere(
-                  `translate(lower(l.apellidos), :conTilde, :sinTilde) LIKE translate(lower(:${parametro}), :conTilde, :sinTilde)`,
-                ),
-            ),
+            new Brackets((w) => {
+              w.where(
+                `translate(lower(l.nombres), :conTilde, :sinTilde) LIKE translate(lower(:${parametro}), :conTilde, :sinTilde)`,
+              ).orWhere(
+                `translate(lower(l.apellidos), :conTilde, :sinTilde) LIKE translate(lower(:${parametro}), :conTilde, :sinTilde)`,
+              );
+              if (codigo) w.orWhere('l.codigo = :codigo', { codigo });
+            }),
             { [parametro]: `%${escaparLike(palabra)}%` },
           );
         });
@@ -213,6 +247,8 @@ export class LectoresService {
 
     const final: CrearLectorDto = {
       dni: dto.dni ?? lector.dni,
+      codigo: dto.codigo ?? lector.codigo ?? undefined,
+      escuela: dto.escuela ?? lector.escuela ?? undefined,
       nombres: dto.nombres ?? lector.nombres,
       apellidos: dto.apellidos ?? lector.apellidos,
       categoria: dto.categoria ?? lector.categoria,
@@ -238,8 +274,18 @@ export class LectoresService {
     ) {
       throw new ConflictException(MENSAJE_DNI_DUPLICADO);
     }
+    const codigo = normalizarCodigo(final.codigo);
+    if (
+      codigo &&
+      codigo !== lector.codigo &&
+      (await this.lectores.existsBy({ codigo }))
+    ) {
+      throw new ConflictException(MENSAJE_CODIGO_DUPLICADO);
+    }
     Object.assign(lector, {
       dni: final.dni,
+      codigo,
+      escuela: final.escuela || null,
       nombres: final.nombres,
       apellidos: final.apellidos,
       categoria: final.categoria,
@@ -264,10 +310,39 @@ export class LectoresService {
         (error.driverError as { code?: string } | undefined)?.code ===
           UNIQUE_VIOLATION
       ) {
-        throw new ConflictException(MENSAJE_DNI_DUPLICADO);
+        throw this.conflictoDeUnicidad(error);
       }
       throw error;
     }
+  }
+
+  /** Carrera entre dos altas: la restricción UNIQUE que falló dice qué campo se repite. */
+  private conflictoDeUnicidad(error: {
+    driverError: unknown;
+  }): ConflictException {
+    const restriccion = (error.driverError as { constraint?: string })
+      .constraint;
+    return new ConflictException(
+      restriccion === 'UQ_lectores_codigo'
+        ? MENSAJE_CODIGO_DUPLICADO
+        : MENSAJE_DNI_DUPLICADO,
+    );
+  }
+
+  /** Reglas del alta (DNI, fechas, apoderado de menores) para la importación (ADR-022). */
+  erroresDeAlta(dto: CrearLectorDto, hoy: Date = new Date()) {
+    return this.validar(dto, esMenorDeEdad(dto.fechaNacimiento, hoy), hoy);
+  }
+
+  /** Escuelas en uso, para sugerirlas en la plantilla y en el formulario. */
+  async escuelas(): Promise<string[]> {
+    const filas = await this.lectores
+      .createQueryBuilder('l')
+      .select('DISTINCT l.escuela', 'escuela')
+      .where('l.escuela IS NOT NULL')
+      .orderBy('l.escuela')
+      .getRawMany<{ escuela: string }>();
+    return filas.map((f) => f.escuela);
   }
 
   private async validar(
@@ -328,6 +403,8 @@ export class LectoresService {
     return {
       id: lector.id,
       dni: enmascararDni(lector.dni),
+      codigo: lector.codigo,
+      escuela: lector.escuela,
       nombres: lector.nombres,
       apellidos: lector.apellidos,
       categoria: lector.categoria,

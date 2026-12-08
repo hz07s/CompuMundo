@@ -26,6 +26,8 @@ describe('LectoresService · consulta (HU-009) y edición (HU-011)', () => {
   const existente = (): Lector => ({
     id: 'l-1',
     dni: '12345678',
+    codigo: null,
+    escuela: null,
     nombres: 'Ana',
     apellidos: 'Quispe',
     categoria: CategoriaLector.ESTUDIANTE,
@@ -122,9 +124,12 @@ describe('LectoresService · consulta (HU-009) y edición (HU-011)', () => {
 
     it('HU-009 #3: 8 dígitos buscan el DNI exacto y 4 dígitos su final', async () => {
       await service.listar({ ...base, q: '12345678' }, hoy);
-      expect(qb.andWhere).toHaveBeenCalledWith('l.dni = :dni', {
-        dni: '12345678',
-      });
+      expect(qb.andWhere).toHaveBeenCalledWith(
+        '(l.dni = :dni OR l.codigo = :dni)',
+        {
+          dni: '12345678',
+        },
+      );
       await service.listar({ ...base, q: '5678' }, hoy);
       expect(qb.andWhere).toHaveBeenCalledWith('right(l.dni, 4) = :fin', {
         fin: '5678',

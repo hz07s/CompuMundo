@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { MAX_EJEMPLARES_POR_ALTA } from '../dto/crear-obra.dto';
-import { BOM } from './lector-archivo';
+import { BOM } from '../../common/importacion/lector-archivo';
 import { COLUMNAS } from './filas-catalogo';
 import { MAX_FILAS_IMPORTACION } from './importacion-catalogo.service';
 

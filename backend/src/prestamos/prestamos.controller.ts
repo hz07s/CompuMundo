@@ -38,6 +38,8 @@ import {
   DevolucionResponseDto,
   PrestamoActivoDto,
   PrestamoResponseDto,
+  RegistrarDevolucionDto,
+  RenovacionResponseDto,
 } from './dto/prestamo.dto';
 import { hoyEnLima } from './dias-habiles.service';
 import { generarExcelHistorial } from './exportacion-historial';
@@ -96,7 +98,7 @@ export class PrestamosController {
   @ApiOperation({
     summary: 'Registrar un préstamo',
     description:
-      'Valida el ejemplar (disponible), el lector (registrado), RN-08 (un solo préstamo activo) y RN-02 (morosidad: advertencia con justificación o bloqueo). Calcula la fecha de devolución (3 días hábiles, RN-01), deja el ejemplar como prestado y guarda al usuario responsable.',
+      'Valida el ejemplar (disponible), el lector (registrado), RN-08 (un solo préstamo activo) y RN-02 (morosidad: advertencia con justificación o bloqueo). Calcula la fecha de devolución (3 días hábiles, RN-01), deja el ejemplar como prestado y guarda al usuario responsable. Con fechaPrestamo y motivoContingencia registra un préstamo anotado en la planilla de contingencia (R-07, hasta 7 días atrás).',
   })
   @ApiCreatedResponse({ type: PrestamoResponseDto })
   @ApiBadRequestResponse({
@@ -139,17 +141,42 @@ export class PrestamosController {
   @ApiOperation({
     summary: 'Registrar la devolución de un préstamo',
     description:
-      'HU-005: el préstamo pasa a Devuelto con la fecha real, el ejemplar vuelve a estar disponible y se guarda el usuario responsable.',
+      'HU-005: el préstamo pasa a Devuelto con la fecha real, el ejemplar vuelve a estar disponible y se guarda el usuario responsable. Cuerpo opcional para el registro diferido por contingencia (R-07): fecha anotada en la planilla, hasta 7 días atrás, y motivo.',
   })
   @ApiOkResponse({ type: DevolucionResponseDto })
-  @ApiBadRequestResponse({ description: 'Identificador inválido' })
+  @ApiBadRequestResponse({
+    description:
+      'Identificador inválido, o fecha diferida fuera de rango o sin motivo',
+  })
   @ApiForbiddenResponse({ description: 'Solo el Bibliotecario' })
   @ApiNotFoundResponse({ description: 'El préstamo no existe' })
   @ApiConflictResponse({ description: 'El préstamo ya fue devuelto' })
   devolver(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: RegistrarDevolucionDto = {},
   ): Promise<DevolucionResponseDto> {
-    return this.prestamos.registrarDevolucion(id, usuario);
+    return this.prestamos.registrarDevolucion(id, usuario, new Date(), dto);
+  }
+
+  @Patch(':id/renovacion')
+  @ApiOperation({
+    summary: 'Renovar un préstamo (RN-10)',
+    description:
+      'Extiende el plazo a hoy + 3 días hábiles. Solo préstamos vigentes (no vencidos), una vez por préstamo y si el lector no está bloqueado por morosidad.',
+  })
+  @ApiOkResponse({ type: RenovacionResponseDto })
+  @ApiBadRequestResponse({ description: 'Identificador inválido' })
+  @ApiForbiddenResponse({ description: 'Solo el Bibliotecario' })
+  @ApiNotFoundResponse({ description: 'El préstamo no existe' })
+  @ApiConflictResponse({
+    description:
+      'Devuelto, vencido, sin renovaciones disponibles, lector bloqueado o la renovación aún no amplía el plazo',
+  })
+  renovar(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ): Promise<RenovacionResponseDto> {
+    return this.prestamos.renovar(id, usuario);
   }
 }

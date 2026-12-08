@@ -141,4 +141,33 @@ describe('PrestamosService · devolución (HU-005)', () => {
     expect(res.lector.dni).toBe('****8912');
     expect(res.estado).toBe(EstadoPrestamo.VENCIDO);
   });
+
+  it.each([
+    // Miércoles 11/nov: renovar hoy daría el lunes 16/nov.
+    ['vence el 12/nov', { fechaDevolucion: '2026-11-12' }, true],
+    ['renovar no amplía el plazo', { fechaDevolucion: '2026-11-16' }, false],
+    ['ya renovado', { fechaDevolucion: '2026-11-12', renovaciones: 1 }, false],
+    [
+      'vencido',
+      { fechaDevolucion: '2026-11-10', estado: EstadoPrestamo.VENCIDO },
+      false,
+    ],
+  ])('RN-10: renovable si %s → %s', async (_caso, datos, renovable) => {
+    findOneActivo.mockResolvedValue({
+      id: 'p-1',
+      estado: EstadoPrestamo.VIGENTE,
+      fechaPrestamo: '2026-11-09',
+      renovaciones: 0,
+      ejemplar: { codigo: 'CEDIS-2026-000001', obra: { titulo: 'Cálculo' } },
+      lector: { nombres: 'Ana', apellidos: 'Quispe', dni: '45678912' },
+      ...datos,
+    });
+
+    const res = await servicio.buscarActivoPorEjemplar(
+      'CEDIS-2026-000001',
+      ahora,
+    );
+
+    expect(res.renovable).toBe(renovable);
+  });
 });

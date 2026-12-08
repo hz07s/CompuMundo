@@ -1,5 +1,6 @@
-import { Controller, Get, Header, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Header, Query, StreamableFile } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOkResponse,
@@ -15,6 +16,9 @@ import { CONTENT_TYPE_XLSX, generarExcelMorosidad } from './exportadores/excel';
 import { CONTENT_TYPE_PDF, generarPdfMorosidad } from './exportadores/pdf';
 import { hoyEnLima } from '../prestamos/dias-habiles.service';
 import { ReportesService } from './reportes.service';
+import { ConsultarIndicadoresDto, IndicadoresDto } from './dto/indicadores.dto';
+import { generarExcelIndicadores } from './exportadores/excel-indicadores';
+import { IndicadoresService } from './indicadores.service';
 
 @ApiTags('reportes')
 @ApiBearerAuth()
@@ -23,7 +27,45 @@ import { ReportesService } from './reportes.service';
 @Roles(Rol.BIBLIOTECARIO, Rol.ADMINISTRADOR)
 @Controller('reportes')
 export class ReportesController {
-  constructor(private readonly reportes: ReportesService) {}
+  constructor(
+    private readonly reportes: ReportesService,
+    private readonly indicadores: IndicadoresService,
+  ) {}
+
+  @Get('indicadores')
+  @ApiOperation({
+    summary: 'Tablero de indicadores de la biblioteca (ADR-022)',
+    description:
+      'Préstamos por mes y día, obras y categorías más pedidas, tasa de devoluciones tardías, uso de la colección y lectores más activos (DNI enmascarado). El periodo filtra por la fecha del préstamo; por defecto, los últimos 6 meses.',
+  })
+  @ApiOkResponse({ type: IndicadoresDto })
+  @ApiBadRequestResponse({
+    description: 'Fechas inválidas, invertidas o periodo de más de dos años',
+  })
+  obtenerIndicadores(
+    @Query() filtros: ConsultarIndicadoresDto,
+  ): Promise<IndicadoresDto> {
+    return this.indicadores.obtener(filtros);
+  }
+
+  @Get('indicadores.xlsx')
+  @ApiOperation({
+    summary: 'Exportar los indicadores a Excel',
+    description:
+      'Mismo contenido que GET /reportes/indicadores, una hoja por tema.',
+  })
+  @ApiProduces(CONTENT_TYPE_XLSX)
+  @ApiOkResponse({ description: 'Archivo .xlsx' })
+  @ApiBadRequestResponse({ description: 'Fechas inválidas' })
+  async indicadoresExcel(
+    @Query() filtros: ConsultarIndicadoresDto,
+  ): Promise<StreamableFile> {
+    const datos = await this.indicadores.obtener(filtros);
+    return new StreamableFile(await generarExcelIndicadores(datos), {
+      type: CONTENT_TYPE_XLSX,
+      disposition: `attachment; filename="indicadores-${datos.desde}-a-${datos.hasta}.xlsx"`,
+    });
+  }
 
   @Get('morosidad')
   @ApiOperation({

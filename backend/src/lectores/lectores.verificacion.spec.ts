@@ -45,7 +45,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
   });
 
   it('HU-007 #2: devuelve el DNI del lector completo', async () => {
-    const resultado = await service.verificar('45678912', hoy);
+    const resultado = await service.verificar({ dni: '45678912' }, hoy);
 
     expect(resultado.dni).toBe('45678912');
     expect(resultado).toMatchObject({
@@ -57,7 +57,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
   });
 
   it('el DNI del apoderado sigue enmascarado incluso en la verificación', async () => {
-    const resultado = await service.verificar('45678912', hoy);
+    const resultado = await service.verificar({ dni: '45678912' }, hoy);
 
     expect(resultado.apoderadoDni).toBe('****4321');
     expect(JSON.stringify(resultado)).not.toContain('87654321');
@@ -71,7 +71,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
     });
     tienePrestamoActivo.mockResolvedValue(true);
 
-    const resultado = await service.verificar('45678912', hoy);
+    const resultado = await service.verificar({ dni: '45678912' }, hoy);
 
     expect(evaluar).toHaveBeenCalledWith('l-1');
     expect(tienePrestamoActivo).toHaveBeenCalledWith('l-1');
@@ -89,7 +89,9 @@ describe('Verificación presencial del lector (HU-007)', () => {
       apoderadoNombre: null,
     });
 
-    await expect(service.verificar('45678912', hoy)).resolves.toMatchObject({
+    await expect(
+      service.verificar({ dni: '45678912' }, hoy),
+    ).resolves.toMatchObject({
       esMenor: false,
       apoderadoDni: null,
     });
@@ -98,7 +100,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
   it('HU-004 A2: un DNI que no existe indica que debe registrar primero al lector', async () => {
     repo.findOneBy.mockResolvedValue(null);
 
-    await expect(service.verificar('45678912')).rejects.toEqual(
+    await expect(service.verificar({ dni: '45678912' })).rejects.toEqual(
       new NotFoundException(
         'El lector no está registrado. Debe registrarlo primero',
       ),
@@ -106,7 +108,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
   });
 
   it('busca solo entre los lectores activos', async () => {
-    await service.verificar('45678912', hoy);
+    await service.verificar({ dni: '45678912' }, hoy);
 
     expect(repo.findOneBy).toHaveBeenCalledWith({
       dni: '45678912',
@@ -117,7 +119,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
   it.each(['1234567', 'abcdefgh', ''])(
     'un DNI con formato inválido (%p) responde 400 sin consultar la base',
     async (dni) => {
-      await expect(service.verificar(dni)).rejects.toBeInstanceOf(
+      await expect(service.verificar({ dni })).rejects.toBeInstanceOf(
         BadRequestException,
       );
       expect(repo.findOneBy).not.toHaveBeenCalled();
@@ -144,7 +146,7 @@ describe('Verificación presencial del lector (HU-007)', () => {
       await expect(controller.verificar({ dni: '45678912' })).resolves.toBe(
         'verificado',
       );
-      expect(verificar).toHaveBeenCalledWith('45678912');
+      expect(verificar).toHaveBeenCalledWith({ dni: '45678912' });
     });
   });
 });
