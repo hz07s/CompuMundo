@@ -62,7 +62,7 @@ Comprobaciones:
 | `npm run migration:create -- src/database/migrations/NombreCambio`   | Crea una migración vacía                                                                                                             |
 | `npm run migration:run` / `npm run migration:revert`                 | Aplica / revierte la última migración                                                                                                |
 | `npm run seed`                                                       | Crea el Administrador inicial si no existe (idempotente)                                                                             |
-| `DEMO_PASSWORD=… npm run seed:demo`                                  | Datos de demostración del año escolar (catálogo, lectores, préstamos); solo en una base sin obras                                    |
+| `DEMO_PASSWORD=… npm run seed:demo`                                  | Datos de demostración de los semestres 2026-A y 2026-B (EPIS); solo en una base sin obras                                            |
 
 ### Frontend (`cd frontend`)
 
@@ -195,28 +195,37 @@ Todo en planes gratuitos (CR-006): **Neon** (PostgreSQL), **Render** (API) y **V
 - **Exportaciones a Excel:** catálogo con hoja de inventario (Bibliotecario) e historial de préstamos con los filtros aplicados (ambos roles).
 - **Respaldos:** volcado diario cifrado de la base con GitHub Actions y respaldo completo en Excel para el Administrador. Configuración y restauración en [`docs/respaldos.md`](docs/respaldos.md).
 
+## Release 1.1 · biblioteca universitaria (ADR-022)
+
+- **Lectores → Importar nómina:** la lista de matriculados del semestre en Excel o CSV, con vista previa; los ya registrados se omiten y los menores siguen exigiendo apoderado (RN-09). Los lectores tienen código universitario (CUI) y escuela, y se verifican con el DNI o el carné.
+- **Renovación (RN-10):** desde Devolución, un préstamo vigente se extiende una vez 3 días hábiles más.
+- **Contingencia sin internet (R-07):** planilla imprimible y registro diferido con la fecha real hasta 7 días atrás. Procedimiento en [`docs/contingencia.md`](docs/contingencia.md).
+- **Indicadores:** tablero por periodo (préstamos por mes, tasa de devoluciones tardías, obras y categorías más pedidas, uso de la colección, lectores más activos) exportable a Excel.
+
 ## Matriz de permisos (ST-08)
 
 Toda ruta exige access token salvo las marcadas con `@Public()`. Sin token o con token vencido → **401**; con un rol no permitido → **403**.
 
-| Módulo / endpoints                                                                                                                                                                     | Público | Administrador | Bibliotecario |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------- | ------------- |
-| `GET /health`, `/api/docs`                                                                                                                                                             | ✔       | ✔             | ✔             |
-| Auth: `POST /auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout` (login y Google: máx. 10 intentos por minuto e IP)                                                           | ✔       | ✔             | ✔             |
-| Auth: `GET /auth/me`                                                                                                                                                                   | ✘       | ✔             | ✔             |
-| Usuarios y roles: `GET /usuarios`, `POST /usuarios`, `PATCH /usuarios/:id` (HU-021)                                                                                                    | ✘       | ✔             | ✘             |
-| Catálogo: `POST /obras`, `GET /obras`, `GET /obras/:id`, `POST /obras/:id/ejemplares` (HU-002)                                                                                         | ✘       | ✘             | ✔             |
-| Catálogo: `GET /ejemplares/:codigo` (consulta de un ejemplar al prestar)                                                                                                               | ✘       | ✔             | ✔             |
-| Lectores: `POST /lectores` (HU-003), `PATCH /lectores/:id` (HU-011)                                                                                                                    | ✘       | ✘             | ✔             |
-| Lectores: `GET /lectores` (HU-009), `POST /lectores/verificacion` (DNI completo, RNF-02)                                                                                               | ✘       | ✔             | ✔             |
-| Préstamos: `POST /prestamos` (HU-004), `GET /prestamos/activo`, `PATCH /prestamos/:id/devolucion` (HU-005)                                                                             | ✘       | ✘             | ✔             |
-| Préstamos: `GET /prestamos` (consulta y filtros, HU-008)                                                                                                                               | ✘       | ✔             | ✔             |
-| Préstamos: `POST /lectores/:id/desbloqueo` (RN-02), `POST /prestamos/vencidos/marcar` (marcado manual)                                                                                 | ✘       | ✔             | ✘             |
-| Reportes: `GET /reportes/morosidad`, `/reportes/morosidad.xlsx`, `/reportes/morosidad.pdf` (HU-006)                                                                                    | ✘       | ✔             | ✔             |
-| Catálogo: `GET /obras/categorias`, `PATCH /obras/:id`, `PATCH /obras/:id/ejemplares/:ejemplarId/baja`                                                                                  | ✘       | ✘             | ✔             |
-| Carga masiva: `GET /catalogo/importacion/plantilla.xlsx` y `.csv`, `POST /catalogo/importacion/vista-previa`, `POST /catalogo/importacion`, `GET /catalogo/exportacion.xlsx` (ADR-021) | ✘       | ✘             | ✔             |
-| Préstamos: `GET /prestamos/exportacion.xlsx` (historial filtrado)                                                                                                                      | ✘       | ✔             | ✔             |
-| Respaldos: `GET /respaldos/completo.xlsx` (ADR-021)                                                                                                                                    | ✘       | ✔             | ✘             |
+| Módulo / endpoints                                                                                                                                                                                     | Público | Administrador | Bibliotecario |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------- | ------------- |
+| `GET /health`, `/api/docs`                                                                                                                                                                             | ✔       | ✔             | ✔             |
+| Auth: `POST /auth/login`, `/auth/google`, `/auth/refresh`, `/auth/logout` (login y Google: máx. 10 intentos por minuto e IP)                                                                           | ✔       | ✔             | ✔             |
+| Auth: `GET /auth/me`                                                                                                                                                                                   | ✘       | ✔             | ✔             |
+| Usuarios y roles: `GET /usuarios`, `POST /usuarios`, `PATCH /usuarios/:id` (HU-021)                                                                                                                    | ✘       | ✔             | ✘             |
+| Catálogo: `POST /obras`, `GET /obras`, `GET /obras/:id`, `POST /obras/:id/ejemplares` (HU-002)                                                                                                         | ✘       | ✘             | ✔             |
+| Catálogo: `GET /ejemplares/:codigo` (consulta de un ejemplar al prestar)                                                                                                                               | ✘       | ✔             | ✔             |
+| Lectores: `POST /lectores` (HU-003), `PATCH /lectores/:id` (HU-011)                                                                                                                                    | ✘       | ✘             | ✔             |
+| Lectores: `GET /lectores` (HU-009), `POST /lectores/verificacion` (DNI completo, RNF-02)                                                                                                               | ✘       | ✔             | ✔             |
+| Préstamos: `POST /prestamos` (HU-004), `GET /prestamos/activo`, `PATCH /prestamos/:id/devolucion` (HU-005)                                                                                             | ✘       | ✘             | ✔             |
+| Préstamos: `GET /prestamos` (consulta y filtros, HU-008)                                                                                                                                               | ✘       | ✔             | ✔             |
+| Préstamos: `POST /lectores/:id/desbloqueo` (RN-02), `POST /prestamos/vencidos/marcar` (marcado manual)                                                                                                 | ✘       | ✔             | ✘             |
+| Reportes: `GET /reportes/morosidad`, `/reportes/morosidad.xlsx`, `/reportes/morosidad.pdf` (HU-006)                                                                                                    | ✘       | ✔             | ✔             |
+| Catálogo: `GET /obras/categorias`, `PATCH /obras/:id`, `PATCH /obras/:id/ejemplares/:ejemplarId/baja`                                                                                                  | ✘       | ✘             | ✔             |
+| Carga masiva: `GET /catalogo/importacion/plantilla.xlsx` y `.csv`, `POST /catalogo/importacion/vista-previa`, `POST /catalogo/importacion`, `GET /catalogo/exportacion.xlsx` (ADR-021)                 | ✘       | ✘             | ✔             |
+| Préstamos: `GET /prestamos/exportacion.xlsx` (historial filtrado)                                                                                                                                      | ✘       | ✔             | ✔             |
+| Respaldos: `GET /respaldos/completo.xlsx` (ADR-021)                                                                                                                                                    | ✘       | ✔             | ✘             |
+| Lectores: `GET /lectores/escuelas`; Reportes: `GET /reportes/indicadores`, `/reportes/indicadores.xlsx` (ADR-022)                                                                                      | ✘       | ✔             | ✔             |
+| Lectores: `GET /lectores/importacion/plantilla.xlsx` y `.csv`, `POST /lectores/importacion/vista-previa`, `POST /lectores/importacion`; Préstamos: `PATCH /prestamos/:id/renovacion` (RN-10) (ADR-022) | ✘       | ✘             | ✔             |
 
 La suite `test/rbac.e2e-spec.ts` y las suites de cada módulo verifican estos permisos (401 sin token, 403 con un rol no permitido).
 
