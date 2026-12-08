@@ -71,6 +71,10 @@ export function setupApp(app: INestApplication): void {
         'respaldos',
         'Respaldo completo de los datos (solo Administrador)',
       )
+      .addTag(
+        'publico',
+        'Catálogo público, sin sesión: disponibilidad de las obras (ADR-023)',
+      )
       .build(),
   );
   // UI en /api/docs y especificación descargable en /api/docs-json

@@ -1560,3 +1560,68 @@ textarea:disabled {
     fill: CanvasText;
   }
 }
+
+/* ── Catálogo público (ADR-023) ────────────────────────────── */
+.publico {
+  min-height: 100vh;
+  background: var(--fondo);
+}
+
+.publico-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  max-width: var(--ancho-contenido);
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+}
+
+.publico-contenido {
+  padding-top: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .publico-encabezado {
+    padding: 0.75rem 1rem;
+  }
+
+  .publico-encabezado .marca small {
+    display: none;
+  }
+}
+
+.resultados-publicos {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.obra-publica {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.obra-publica h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+}
+
+.obra-publica p {
+  margin: 0;
+}
+
+.disponibilidad {
+  margin-top: 0.5rem !important;
+}
+
+.enlace-publico {
+  margin-top: 1rem;
+  text-align: center;
+}

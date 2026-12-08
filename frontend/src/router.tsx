@@ -8,6 +8,7 @@ import RespaldosPage from './pages/admin/RespaldosPage'
 import IndicadoresPage from './pages/IndicadoresPage'
 import UsuariosPage from './pages/admin/UsuariosPage'
 import CatalogoPage from './pages/CatalogoPage'
+import CatalogoPublicoPage from './pages/CatalogoPublicoPage'
 import DevolucionPage from './pages/DevolucionPage'
 import HistorialPrestamosPage from './pages/HistorialPrestamosPage'
 import LectoresPage from './pages/LectoresPage'
@@ -18,6 +19,7 @@ import ReporteMorosidadPage from './pages/ReporteMorosidadPage'
 
 export const rutas: RouteObject[] = [
   { path: RUTAS.login, element: <LoginPage /> },
+  { path: RUTAS.consulta, element: <CatalogoPublicoPage /> },
   {
     element: <ProtectedRoute />,
     children: [
