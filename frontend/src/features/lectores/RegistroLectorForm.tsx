@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { normalizarError } from '../../services/apiError'
+import { enfocarPrimerError } from '../../services/enfocarError'
+import { hoyEnLima } from '../catalogo/validarObra'
 import { lectoresApi } from './lectoresApi'
 import {
   CATEGORIAS_LECTOR,
@@ -26,12 +28,39 @@ const VACIO: FormularioLector = {
 }
 
 interface Props {
+  /** Alta (HU-003) o, si se indica `lector`, edición (HU-011). */
   onRegistrado: (lector: LectorRegistrado) => void
+  lector?: LectorRegistrado
+  onCancelar?: () => void
 }
 
-/** Formulario de alta de lector (HU-003). La sección del apoderado solo aparece si es menor (RN-09). */
-export default function RegistroLectorForm({ onRegistrado }: Props) {
-  const [form, setForm] = useState<FormularioLector>(VACIO)
+function desdeLector(l: LectorRegistrado): FormularioLector {
+  return {
+    dni: '',
+    nombres: l.nombres,
+    apellidos: l.apellidos,
+    categoria: l.categoria,
+    fechaNacimiento: l.fechaNacimiento,
+    apoderadoDni: '',
+    apoderadoNombre: l.apoderadoNombre ?? '',
+    consentimientoApoderado: l.consentimientoApoderado,
+  }
+}
+
+/**
+ * Formulario de alta (HU-003) y edición (HU-011) de lector. La sección del
+ * apoderado solo aparece si es menor (RN-09). En la edición el DNI se muestra
+ * enmascarado y solo se envía si se escribe uno nuevo para corregirlo.
+ */
+export default function RegistroLectorForm({
+  onRegistrado,
+  lector,
+  onCancelar,
+}: Props) {
+  const editando = !!lector
+  const [form, setForm] = useState<FormularioLector>(
+    lector ? desdeLector(lector) : VACIO,
+  )
   const [errores, setErrores] = useState<ErroresLector>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -48,32 +77,44 @@ export default function RegistroLectorForm({ onRegistrado }: Props) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    const formulario = e.currentTarget as HTMLFormElement
     setErrorGeneral(null)
-    const nuevos = validarLector(form)
+    const nuevos = validarLector(form, new Date(), {
+      dniOpcional: editando,
+      apoderadoDniOpcional: editando && !!lector?.apoderadoDni,
+    })
     setErrores(nuevos)
-    if (Object.keys(nuevos).length) return
+    if (Object.keys(nuevos).length) return enfocarPrimerError(formulario)
 
+    const dni = form.dni.trim()
+    const apoderadoDni = form.apoderadoDni.trim()
+    const datos = {
+      nombres: form.nombres.trim(),
+      apellidos: form.apellidos.trim(),
+      categoria: form.categoria as CategoriaLector,
+      fechaNacimiento: form.fechaNacimiento,
+      ...(menor && {
+        ...(apoderadoDni && { apoderadoDni }),
+        apoderadoNombre: form.apoderadoNombre.trim(),
+        consentimientoApoderado: form.consentimientoApoderado,
+      }),
+    }
     setEnviando(true)
     try {
-      const lector = await lectoresApi.crear({
-        dni: form.dni.trim(),
-        nombres: form.nombres.trim(),
-        apellidos: form.apellidos.trim(),
-        categoria: form.categoria as CategoriaLector,
-        fechaNacimiento: form.fechaNacimiento,
-        ...(menor && {
-          apoderadoDni: form.apoderadoDni.trim(),
-          apoderadoNombre: form.apoderadoNombre.trim(),
-          consentimientoApoderado: form.consentimientoApoderado,
-        }),
-      })
-      setForm(VACIO)
-      onRegistrado(lector)
+      const guardado = lector
+        ? await lectoresApi.actualizar(lector.id, {
+            ...datos,
+            ...(dni && { dni }),
+          })
+        : await lectoresApi.crear({ ...datos, dni })
+      if (!editando) setForm(VACIO)
+      onRegistrado(guardado)
     } catch (error) {
       const { status, mensaje, campos } = normalizarError(error)
       // Un DNI repetido (409) se señala junto al campo DNI.
       setErrores(status === 409 ? { dni: mensaje } : (campos as ErroresLector))
       setErrorGeneral(mensaje)
+      enfocarPrimerError(formulario)
     } finally {
       setEnviando(false)
     }
@@ -93,14 +134,28 @@ export default function RegistroLectorForm({ onRegistrado }: Props) {
 
   return (
     <form className="formulario" onSubmit={onSubmit} noValidate>
-      <h2>Registrar lector</h2>
+      <h2>{editando ? 'Editar lector' : 'Registrar lector'}</h2>
+      {editando && (
+        <p className="ayuda">
+          {lector.nombres} {lector.apellidos} · DNI {lector.dni}. Los cambios
+          quedan registrados con su usuario.
+        </p>
+      )}
       {errorGeneral && (
         <p className="alerta" role="alert">
           {errorGeneral}
         </p>
       )}
 
-      <label htmlFor="dni">DNI</label>
+      <label htmlFor="dni">
+        {editando ? (
+          <>
+            Nuevo DNI <span className="opcional">(solo para corregirlo)</span>
+          </>
+        ) : (
+          'DNI'
+        )}
+      </label>
       <input
         {...props('dni')}
         value={form.dni}
@@ -156,6 +211,8 @@ export default function RegistroLectorForm({ onRegistrado }: Props) {
           <input
             {...props('fechaNacimiento')}
             type="date"
+            min="1900-01-01"
+            max={hoyEnLima()}
             value={form.fechaNacimiento}
             onChange={(e) => cambiar('fechaNacimiento', e.target.value)}
           />
@@ -166,7 +223,15 @@ export default function RegistroLectorForm({ onRegistrado }: Props) {
       {menor && (
         <fieldset className="apoderado">
           <legend>Datos del apoderado (lector menor de 18 años)</legend>
-          <label htmlFor="apoderadoDni">DNI del apoderado</label>
+          <label htmlFor="apoderadoDni">
+            DNI del apoderado
+            {editando && lector.apoderadoDni && (
+              <span className="opcional">
+                {' '}
+                (actual {lector.apoderadoDni}; vacío para conservarlo)
+              </span>
+            )}
+          </label>
           <input
             {...props('apoderadoDni')}
             value={form.apoderadoDni}
@@ -201,9 +266,25 @@ export default function RegistroLectorForm({ onRegistrado }: Props) {
         </fieldset>
       )}
 
-      <button type="submit" className="boton-primario" disabled={enviando}>
-        {enviando ? 'Guardando…' : 'Registrar lector'}
-      </button>
+      <div className="barra-acciones">
+        <button type="submit" className="boton-primario" disabled={enviando}>
+          {enviando
+            ? 'Guardando…'
+            : editando
+              ? 'Guardar cambios'
+              : 'Registrar lector'}
+        </button>
+        {onCancelar && (
+          <button
+            type="button"
+            className="boton-secundario"
+            onClick={onCancelar}
+            disabled={enviando}
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   )
 }

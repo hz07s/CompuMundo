@@ -38,4 +38,25 @@ export interface LectorRegistrado {
   consentimientoApoderado: boolean
   activo: boolean
   creadoEn: string
+  /** Última modificación y su responsable (RF-16). */
+  actualizadoEn: string
+  actualizadoPor: string | null
+}
+
+/** Cuerpo de PATCH /lectores/:id (HU-011): solo los campos que cambian. */
+export type CambiosLector = Partial<NuevoLector>
+
+/** Respuesta de GET /lectores (HU-009). */
+export interface LectoresPaginados {
+  data: LectorRegistrado[]
+  total: number
+  page: number
+  limit: number
+}
+
+export interface FiltrosLectores {
+  q?: string
+  categoria?: CategoriaLector | ''
+  page: number
+  limit: number
 }

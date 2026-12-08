@@ -38,4 +38,15 @@ export class LectorResponseDto {
 
   @ApiProperty()
   creadoEn!: Date;
+
+  @ApiProperty({ description: 'Última modificación (RF-16)' })
+  actualizadoEn!: Date;
+
+  @ApiProperty({
+    example: 'cedisbiblio',
+    nullable: true,
+    type: String,
+    description: 'Usuario que hizo la última modificación (RF-16)',
+  })
+  actualizadoPor!: string | null;
 }
