@@ -63,6 +63,7 @@ Comprobaciones:
 | `npm run migration:run` / `npm run migration:revert`                 | Aplica / revierte la última migración                                                                                                |
 | `npm run seed`                                                       | Crea el Administrador inicial si no existe (idempotente)                                                                             |
 | `DEMO_PASSWORD=… npm run seed:demo`                                  | Datos de demostración de los semestres 2026-A y 2026-B (EPIS); solo en una base sin obras                                            |
+| `CONFIRMAR_BORRADO=<base> npm run datos:limpiar`                     | Vacía catálogo, lectores y préstamos y conserva las cuentas del personal (irreversible: haga antes un respaldo)                      |
 
 ### Frontend (`cd frontend`)
 
