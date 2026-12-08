@@ -20,6 +20,8 @@ const lector: LectorRegistrado = {
   apellidos: 'Quispe',
   categoria: 'ESTUDIANTE',
   fechaNacimiento: '2000-05-10',
+  codigo: null,
+  escuela: null,
   esMenor: false,
   apoderadoNombre: null,
   apoderadoDni: null,
@@ -45,6 +47,7 @@ const prestamo: PrestamoListado = {
 
 describe('HU-009 y HU-011 · Lectores', () => {
   beforeEach(() => {
+    vi.mocked(lectoresApi.escuelas).mockResolvedValue([])
     vi.mocked(lectoresApi.listar).mockResolvedValue({
       data: [lector],
       total: 1,

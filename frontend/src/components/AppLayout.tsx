@@ -30,6 +30,11 @@ const MENU: Array<{ ruta: string; texto: string; roles: Rol[]; end?: true }> = [
     texto: 'Morosidad',
     roles: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
   },
+  {
+    ruta: RUTAS.indicadores,
+    texto: 'Indicadores',
+    roles: ['BIBLIOTECARIO', 'ADMINISTRADOR'],
+  },
   { ruta: RUTAS.respaldos, texto: 'Respaldos', roles: ['ADMINISTRADOR'] },
 ]
 

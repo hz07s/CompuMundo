@@ -7,7 +7,10 @@ import {
   leerArchivo,
   leerCsv,
 } from './lector-archivo';
-import { generarPlantillaCsv, generarPlantillaXlsx } from './plantilla';
+import {
+  generarPlantillaCsv,
+  generarPlantillaXlsx,
+} from '../../catalogo/importacion/plantilla';
 
 describe('Lector de archivos del catálogo (ADR-021)', () => {
   describe('CSV', () => {

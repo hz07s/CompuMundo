@@ -5,6 +5,7 @@ import ProtectedRoute from './features/auth/ProtectedRoute'
 import { ROLES_POR_RUTA, RUTAS } from './features/auth/rutas'
 import AccesoDenegadoPage from './pages/AccesoDenegadoPage'
 import RespaldosPage from './pages/admin/RespaldosPage'
+import IndicadoresPage from './pages/IndicadoresPage'
 import UsuariosPage from './pages/admin/UsuariosPage'
 import CatalogoPage from './pages/CatalogoPage'
 import DevolucionPage from './pages/DevolucionPage'
@@ -57,6 +58,14 @@ export const rutas: RouteObject[] = [
             element: <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.morosidad]} />,
             children: [
               { path: RUTAS.morosidad, element: <ReporteMorosidadPage /> },
+            ],
+          },
+          {
+            element: (
+              <ProtectedRoute roles={ROLES_POR_RUTA[RUTAS.indicadores]} />
+            ),
+            children: [
+              { path: RUTAS.indicadores, element: <IndicadoresPage /> },
             ],
           },
           {

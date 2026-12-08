@@ -2,7 +2,11 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CrearObraDto } from '../dto/crear-obra.dto';
 import { erroresDeFechasObra } from '../obras.service';
-import { ArchivoInvalidoError, type Celda, type Tabla } from './lector-archivo';
+import {
+  ArchivoInvalidoError,
+  type Celda,
+  type Tabla,
+} from '../../common/importacion/lector-archivo';
 
 /** Columnas de la plantilla, en orden. El encabezado es lo que ve el Bibliotecario. */
 export const COLUMNAS = [

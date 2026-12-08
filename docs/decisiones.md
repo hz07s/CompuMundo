@@ -38,3 +38,15 @@ Supuestos adoptados para no bloquear HU-005 y HU-006 (replanificación por la se
 
 1. **Versión de `@nestjs/schedule`.** Actualizada a `^12` (solo ESM) sin migrar el backend: Node 24 la carga con `require()` y Jest la transforma con `transformIgnorePatterns`. Ver [ADR-019](adr/ADR-019-nestjs-schedule-esm.md).
 2. **`actualizadoPor` en el marcado masivo de vencidos (D-07, cerrado en el Sprint 4).** El `UPDATE` de `VencidosService.marcar()` lo ejecuta el sistema (cron de las 00:05, arranque o consulta previa al reporte), no una persona. Decisión del PO: el marcado deja `actualizadoPor = NULL`, que en préstamos significa «proceso automático» (toda acción de un usuario registra su id), y `actualizadoEn` guarda el momento del marcado. Así la auditoría ya no atribuye el cambio al Bibliotecario que registró el préstamo. La devolución, que sí la hace un Bibliotecario, registra `actualizadoPor`.
+
+## Release 1.1 · biblioteca universitaria (ADR-022)
+
+Supuestos para la biblioteca de la Escuela Profesional de Ingeniería de Sistemas (UNSA). Ver [ADR-022](adr/ADR-022-release-1-1-biblioteca-universitaria.md).
+
+| ID | Pendiente | Supuesto adoptado | Estado |
+| --- | --- | --- | --- |
+| RN-10 | Renovación del préstamo | Una renovación por préstamo; nuevo plazo = día de la renovación + 3 días hábiles. Solo préstamos Vigentes y lectores no bloqueados. | Supuesto, confirmar con el PO |
+| R-07 | Operación sin internet | Planilla impresa y registro diferido con la fecha real hasta 7 días atrás, con motivo obligatorio ([`contingencia.md`](contingencia.md)). | Supuesto, confirmar con el PO |
+| HU-003 | Código universitario | Opcional y único; en la UNSA es el CUI de 8 dígitos. La verificación acepta DNI o código. | Supuesto, confirmar con el PO |
+| HU-003 | Nómina de lectores | Un DNI ya registrado se omite al importar; los datos se corrigen con la edición (HU-011). | Supuesto, confirmar con el PO |
+| Indicadores | Semestres del tablero | 2026-A de marzo a julio y 2026-B de agosto a diciembre; solo afecta a los atajos de periodo. | Supuesto, confirmar con el PO |

@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { useAuth } from '../features/auth/useAuth'
+import {
+  errorDiferido,
+  esDiferido,
+  imprimirPlanilla,
+  SIN_DIFERIR,
+  type RegistroDiferido,
+} from '../features/prestamos/contingencia'
 import PrestamoConfirmado from '../features/prestamos/PrestamoConfirmado'
+import RegistroDiferidoCampos from '../features/prestamos/RegistroDiferidoCampos'
 import { prestamosApi } from '../features/prestamos/prestamosApi'
 import SeleccionEjemplar from '../features/prestamos/SeleccionEjemplar'
 import type {
@@ -26,6 +34,9 @@ export default function PrestamosPage() {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState(false)
   const [registrado, setRegistrado] = useState<PrestamoRegistrado | null>(null)
+  const [diferido, setDiferido] = useState<RegistroDiferido>(SIN_DIFERIR)
+  const [erroresDiferido, setErroresDiferido] =
+    useState<ReturnType<typeof errorDiferido>>(null)
   // Cambiar la clave reinicia los pasos 1 y 2 y borra el DNI completo de la pantalla.
   const [ronda, setRonda] = useState(0)
 
@@ -57,6 +68,9 @@ export default function PrestamosPage() {
       return
     }
     setErrorJustificacion(undefined)
+    const errores = errorDiferido(diferido)
+    setErroresDiferido(errores)
+    if (errores) return
 
     setRegistrando(true)
     try {
@@ -64,11 +78,16 @@ export default function PrestamosPage() {
         lectorId: lector.id,
         codigoEjemplar: ejemplar.codigo,
         ...(exigeJustificacion && { justificacion: justificacion.trim() }),
+        ...(esDiferido(diferido) && {
+          fechaPrestamo: diferido.fecha,
+          motivoContingencia: diferido.motivo.trim(),
+        }),
       })
       setRegistrado(prestamo)
       setLector(null)
       setEjemplar(null)
       setJustificacion('')
+      setDiferido(SIN_DIFERIR)
       setRonda((r) => r + 1)
     } catch (e) {
       setErrorGeneral(normalizarError(e).mensaje)
@@ -81,8 +100,8 @@ export default function PrestamosPage() {
     <main className="page">
       <h1>Préstamos</h1>
       <p className="subtitulo">
-        Verifique al lector con su DNI físico, elija el ejemplar y registre el
-        préstamo. La devolución se fija a 3 días hábiles.
+        Verifique al lector con su DNI o carné universitario, elija el ejemplar
+        y registre el préstamo. La devolución se fija a 3 días hábiles.
       </p>
       {rol === 'ADMINISTRADOR' && (
         <p className="aviso">
@@ -125,6 +144,20 @@ export default function PrestamosPage() {
       )}
 
       {rol === 'BIBLIOTECARIO' && (
+        <RegistroDiferidoCampos
+          id="prestamo-diferido"
+          operacion="préstamo"
+          valor={diferido}
+          errores={erroresDiferido}
+          disabled={registrando}
+          onChange={(v) => {
+            setDiferido(v)
+            setErroresDiferido(null)
+          }}
+        />
+      )}
+
+      {rol === 'BIBLIOTECARIO' && (
         <div className="barra">
           <button
             type="button"
@@ -144,6 +177,24 @@ export default function PrestamosPage() {
       )}
 
       {registrado && <PrestamoConfirmado prestamo={registrado} />}
+
+      <p className="ayuda contingencia">
+        ¿Sin internet?{' '}
+        <button
+          type="button"
+          className="boton-texto"
+          onClick={() => {
+            if (!imprimirPlanilla()) {
+              setErrorGeneral(
+                'El navegador bloqueó la ventana de impresión. Permita ventanas emergentes para este sitio.',
+              )
+            }
+          }}
+        >
+          Imprima la planilla de contingencia
+        </button>{' '}
+        y anote ahí los préstamos; luego regístrelos con su fecha real.
+      </p>
     </main>
   )
 }

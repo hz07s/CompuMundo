@@ -1,17 +1,41 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { Trim } from '../../common/decorators/trim.decorator';
 import { EstadoMorosidad } from '../../prestamos/morosidad.service';
 import { CategoriaLector } from '../entities/lector.entity';
 
-/** DNI a verificar. Viaja en el cuerpo, no en la URL, para que no quede en logs de acceso. */
+/**
+ * DNI o código universitario a verificar (ADR-022). Viaja en el cuerpo, no en
+ * la URL, para que no quede en logs de acceso. Se envía uno de los dos.
+ */
 export class VerificarLectorDto {
-  @ApiProperty({ example: '12345678', description: '8 dígitos numéricos' })
+  @ApiPropertyOptional({
+    example: '12345678',
+    description:
+      '8 dígitos. Si no hay un lector con ese DNI, se busca como código universitario (el CUI también tiene 8 dígitos).',
+  })
   @Trim()
-  @IsNotEmpty({ message: 'El DNI es obligatorio' })
+  @ValidateIf((o: VerificarLectorDto) => !o.codigo)
+  @IsNotEmpty({ message: 'Indique el DNI o el código universitario' })
   @IsString({ message: 'El DNI debe ser texto' })
   @MaxLength(20, { message: 'El DNI no tiene un formato válido' })
-  dni!: string;
+  dni?: string;
+
+  @ApiPropertyOptional({
+    example: '20231234',
+    description: 'Código universitario',
+  })
+  @Trim()
+  @IsOptional()
+  @IsString({ message: 'El código debe ser texto' })
+  @MaxLength(20, { message: 'El código admite hasta 20 caracteres' })
+  codigo?: string;
 }
 
 /** Estado de RN-02 para el lector (advertencia o bloqueo por devoluciones tardías). */
@@ -39,6 +63,16 @@ export class LectorVerificacionDto {
     description: 'DNI completo: solo en la verificación presencial',
   })
   dni!: string;
+
+  @ApiProperty({ example: '20231234', nullable: true, type: String })
+  codigo!: string | null;
+
+  @ApiProperty({
+    example: 'Ingeniería de Sistemas',
+    nullable: true,
+    type: String,
+  })
+  escuela!: string | null;
 
   @ApiProperty({ example: 'Ana María' })
   nombres!: string;

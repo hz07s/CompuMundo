@@ -16,6 +16,9 @@ interface Props {
   onJustificacion: (texto: string) => void
 }
 
+/** DNI de 8 dígitos o código universitario (4 a 20 letras, dígitos o guiones). */
+const FORMATO_IDENTIFICADOR = /^(\d{8}|(?=.*\d)[A-Za-z0-9-]{4,20})$/
+
 /** Paso 1 del préstamo: pantalla de verificación presencial del lector (DNI completo, RNF-02). */
 export default function VerificacionLector({
   rol,
@@ -37,8 +40,10 @@ export default function VerificacionLector({
     setError(null)
     setNoRegistrado(false)
     onVerificado(null)
-    if (!/^\d{8}$/.test(dni.trim())) {
-      setError('El DNI debe tener exactamente 8 dígitos numéricos')
+    if (!FORMATO_IDENTIFICADOR.test(dni.trim())) {
+      setError(
+        'Escriba el DNI (8 dígitos) o el código universitario del lector',
+      )
       return
     }
     setCargando(true)
@@ -73,15 +78,14 @@ export default function VerificacionLector({
   return (
     <section className="formulario" aria-label="Verificación del lector">
       <h2>1. Verificar al lector</h2>
-      <label htmlFor="dni-lector">DNI del lector</label>
+      <label htmlFor="dni-lector">DNI o código universitario</label>
       <form onSubmit={verificar} noValidate className="fila-autor">
         <input
           id="dni-lector"
-          placeholder="8 dígitos"
+          placeholder="DNI o CUI del carné"
           value={dni}
           onChange={(e) => setDni(e.target.value)}
-          inputMode="numeric"
-          maxLength={8}
+          maxLength={20}
           autoComplete="off"
           disabled={cargando}
         />
@@ -107,6 +111,13 @@ export default function VerificacionLector({
           </p>
           <p>
             DNI: <code data-testid="dni-verificado">{lector.dni}</code>
+            {lector.codigo && (
+              <>
+                {' '}
+                · Código: <code>{lector.codigo}</code>
+              </>
+            )}
+            {lector.escuela && ` · ${lector.escuela}`}
           </p>
           {lector.esMenor && (
             <p>

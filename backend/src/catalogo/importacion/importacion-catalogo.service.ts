@@ -20,7 +20,10 @@ import {
   ResumenImportacionDto,
   VistaPreviaImportacionDto,
 } from './importacion.dto';
-import { ArchivoInvalidoError, leerArchivo } from './lector-archivo';
+import {
+  ArchivoInvalidoError,
+  leerArchivo,
+} from '../../common/importacion/lector-archivo';
 
 export const MAX_FILAS_IMPORTACION = 2000;
 export const MAX_EJEMPLARES_IMPORTACION = 5000;

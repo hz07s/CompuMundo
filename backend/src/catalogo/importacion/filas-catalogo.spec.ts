@@ -8,7 +8,10 @@ import {
   separarAutores,
   ubicarEncabezado,
 } from './filas-catalogo';
-import { ArchivoInvalidoError, type Celda } from './lector-archivo';
+import {
+  ArchivoInvalidoError,
+  type Celda,
+} from '../../common/importacion/lector-archivo';
 
 const ENCABEZADO = [
   'Título',

@@ -865,7 +865,7 @@ textarea:disabled {
 
 .navegacion ul {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.15rem;
   height: 100%;
   margin: 0;
   padding: 0;
@@ -879,9 +879,9 @@ textarea:disabled {
   align-items: center;
   height: 100%;
   min-height: 2.75rem;
-  padding: 0 0.85rem;
+  padding: 0 0.55rem;
   color: var(--tinta-2);
-  font-size: 0.93rem;
+  font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -1092,6 +1092,13 @@ textarea:disabled {
 
 .filtros > div:first-child {
   flex: 1 1 16rem;
+}
+
+.filtros > .periodos {
+  flex: 1 1 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .filtros > .barra-acciones {
@@ -1309,4 +1316,247 @@ textarea:disabled {
 
 .tarjetas-respaldo .boton-primario {
   align-self: flex-start;
+}
+
+.ayuda.bloque {
+  display: block;
+}
+
+.diferido {
+  margin: 0.75rem 0;
+}
+
+.diferido summary {
+  cursor: pointer;
+  color: var(--tinta-3);
+  font-size: 0.9rem;
+}
+
+.diferido[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.contingencia {
+  margin-top: 2rem;
+}
+
+/* ── Indicadores (ADR-022) ─────────────────────────────────────────────
+ * Una sola serie por gráfico: un único tono (--dato, validado: banda de
+ * luminosidad, croma y contraste ≥ 3:1 sobre blanco). Textos en tinta,
+ * nunca en el color del dato; cuadrícula de 1 px, recesiva.
+ */
+:root {
+  --dato: #0d9488;
+  --dato-activo: #0f766e;
+}
+
+.periodos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-basis: 100%;
+}
+
+.chip {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.85rem;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--tinta-2);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--primario);
+  color: var(--tinta);
+}
+
+.chip.activo {
+  border-color: var(--primario);
+  background: var(--primario-suave);
+  color: var(--primario-hover);
+  font-weight: 600;
+}
+
+.graficos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.grafico {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-grande);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.grafico h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.grafico figcaption {
+  margin-bottom: 0.75rem;
+}
+
+.vacio-grafico {
+  color: var(--tinta-3);
+  font-size: 0.9rem;
+}
+
+.barras {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra-fila {
+  display: grid;
+  grid-template-columns: minmax(8rem, 40%) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.barra-fila:hover,
+.barra-fila:focus-visible {
+  background: var(--superficie-2);
+  outline: none;
+}
+
+.barra-etiqueta {
+  overflow: hidden;
+  color: var(--tinta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra-pista {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.barra-relleno {
+  flex: none;
+  height: 14px;
+  min-width: 2px;
+  max-width: calc(100% - 3rem);
+  border-radius: 0 4px 4px 0;
+  background: var(--dato);
+}
+
+.barra-fila:hover .barra-relleno,
+.barra-fila:focus-visible .barra-relleno {
+  background: var(--dato-activo);
+}
+
+.barra-valor {
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.columnas {
+  position: relative;
+}
+
+.columnas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.columnas .cuadricula {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.columnas .base {
+  stroke: var(--borde-fuerte);
+  stroke-width: 1;
+}
+
+.columnas .eje {
+  fill: var(--tinta-3);
+  font-size: 11px;
+}
+
+.columnas .valor {
+  fill: var(--tinta-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.columnas .columna {
+  fill: var(--dato);
+}
+
+.columnas .columna.activa {
+  fill: var(--dato-activo);
+}
+
+.columnas .zona {
+  fill: transparent;
+  outline: none;
+  cursor: default;
+}
+
+.columnas .zona:focus-visible {
+  stroke: var(--primario);
+  stroke-width: 2;
+}
+
+.emergente {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-alta);
+  color: var(--tinta);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tabla-grafico {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.tabla-grafico summary {
+  cursor: pointer;
+  color: var(--tinta-3);
+}
+
+.tabla .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .barra-relleno,
+  .columnas .columna {
+    forced-color-adjust: none;
+    background: CanvasText;
+    fill: CanvasText;
+  }
 }

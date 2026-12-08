@@ -82,6 +82,17 @@ export class Prestamo extends EntidadAuditada {
   })
   estado!: EstadoPrestamo;
 
+  /** Veces que se extendió el plazo (RN-10). */
+  @Column({ type: 'smallint', default: 0 })
+  renovaciones!: number;
+
+  /**
+   * Motivo del registro diferido (R-07): préstamo o devolución anotados en la
+   * planilla de contingencia y registrados después con su fecha real.
+   */
+  @Column({ name: 'nota_contingencia', type: 'text', nullable: true })
+  notaContingencia!: string | null;
+
   /** Justificación escrita del Bibliotecario ante la advertencia de morosidad (RN-02). */
   @Column({ type: 'text', nullable: true })
   justificacion!: string | null;

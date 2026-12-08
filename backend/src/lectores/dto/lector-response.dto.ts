@@ -15,6 +15,16 @@ export class LectorResponseDto {
   @ApiProperty({ example: 'Quispe Mamani' })
   apellidos!: string;
 
+  @ApiProperty({ example: '20231234', nullable: true, type: String })
+  codigo!: string | null;
+
+  @ApiProperty({
+    example: 'Ingeniería de Sistemas',
+    nullable: true,
+    type: String,
+  })
+  escuela!: string | null;
+
   @ApiProperty({ enum: CategoriaLector, enumName: 'CategoriaLector' })
   categoria!: CategoriaLector;
 

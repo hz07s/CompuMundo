@@ -30,7 +30,9 @@
     "seed": "ts-node src/database/seeds/run-seed.ts",
     "seed:prod": "node dist/database/seeds/run-seed.js",
     "seed:demo": "ts-node src/database/seeds/run-seed-demo.ts",
-    "seed:demo:prod": "node dist/database/seeds/run-seed-demo.js"
+    "seed:demo:prod": "node dist/database/seeds/run-seed-demo.js",
+    "datos:limpiar": "ts-node src/database/seeds/run-limpiar-datos.ts",
+    "datos:limpiar:prod": "node dist/database/seeds/run-limpiar-datos.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

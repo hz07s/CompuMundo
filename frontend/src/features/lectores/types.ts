@@ -19,6 +19,8 @@ export interface NuevoLector {
   apellidos: string
   categoria: CategoriaLector
   fechaNacimiento: string
+  codigo?: string
+  escuela?: string
   apoderadoDni?: string
   apoderadoNombre?: string
   consentimientoApoderado?: boolean
@@ -32,6 +34,9 @@ export interface LectorRegistrado {
   apellidos: string
   categoria: CategoriaLector
   fechaNacimiento: string
+  /** Código universitario (CUI) o institucional (ADR-022). */
+  codigo: string | null
+  escuela: string | null
   esMenor: boolean
   apoderadoNombre: string | null
   apoderadoDni: string | null
@@ -59,4 +64,38 @@ export interface FiltrosLectores {
   categoria?: CategoriaLector | ''
   page: number
   limit: number
+}
+
+export type AccionImportacionLector = 'NUEVO' | 'EXISTENTE' | 'ERROR'
+
+export interface FilaImportacionLector {
+  fila: number
+  accion: AccionImportacionLector
+  /** DNI enmascarado (RNF-02). */
+  dni: string
+  apellidos: string
+  nombres: string
+  categoria: CategoriaLector | null
+  codigo: string | null
+  escuela: string | null
+  esMenor: boolean
+  errores: string[]
+  avisos: string[]
+}
+
+export interface ResumenImportacionLectores {
+  filas: number
+  nuevos: number
+  existentes: number
+  filasConError: number
+}
+
+export interface VistaPreviaLectores {
+  resumen: ResumenImportacionLectores
+  filas: FilaImportacionLector[]
+}
+
+export interface ResultadoImportacionLectores {
+  resumen: ResumenImportacionLectores
+  registrados: number
 }
