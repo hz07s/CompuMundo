@@ -1,6 +1,10 @@
 # CompuMundo CEDIS · MVP
 
-Sistema de biblioteca del CEDIS. Monorepo con:
+Sistema de biblioteca del CEDIS.
+
+**En producción:** aplicación en <https://compu-mundo.vercel.app> · API en <https://compumundo-api.onrender.com> ([Swagger](https://compumundo-api.onrender.com/api/docs), [health](https://compumundo-api.onrender.com/health)). La API usa el plan gratuito de Render y se duerme tras 15 min sin uso: la primera carga puede tardar alrededor de un minuto.
+
+Monorepo con:
 
 | Carpeta                 | Stack                                                            | Despliegue    |
 | ----------------------- | ---------------------------------------------------------------- | ------------- |
@@ -165,11 +169,11 @@ Todo en planes gratuitos (CR-006): **Neon** (PostgreSQL), **Render** (API) y **V
 1. _New → Blueprint_ y elegir este repositorio: Render lee [`render.yaml`](render.yaml) (servicio `compumundo-api`, plan free, carpeta `backend`, Node 24, healthcheck en `/health`, despliegue automático desde `main` solo si el CI pasa).
 2. Completar las variables que pide el Blueprint:
 
-   | Variable                            | Valor                                         |
-   | ----------------------------------- | --------------------------------------------- |
-   | `DATABASE_URL`                      | cadena de conexión directa de Neon            |
-   | `CORS_ORIGIN`                       | URL del frontend en Vercel, sin `/` final     |
-   | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | credenciales del Administrador inicial (seed) |
+   | Variable                            | Valor                                                                                                     |
+   | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`                      | cadena de conexión directa de Neon                                                                        |
+   | `CORS_ORIGIN`                       | URL del frontend en Vercel (`https://compu-mundo.vercel.app`); se toleran la `/` final y una ruta copiada |
+   | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | credenciales del Administrador inicial (seed)                                                             |
 
    `JWT_SECRET` lo genera Render; `NODE_ENV=production` y `DATABASE_SSL=true` vienen en el Blueprint. No definir vacías las variables de Google.
 
