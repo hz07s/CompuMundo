@@ -1,6 +1,6 @@
 # ADR-023 · Catálogo público sin sesión
 
-**Estado:** Propuesto (requiere aprobación del PO) · **Fecha:** 08/12/2026
+**Estado:** Aceptado por el PO el 13/12/2026, después de integrarse · **Fecha:** 08/12/2026
 
 ## Contexto
 

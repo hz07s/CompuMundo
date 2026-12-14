@@ -1,6 +1,6 @@
 # ADR-022 · Release 1.1: biblioteca universitaria (nómina, renovación, contingencia e indicadores)
 
-**Estado:** Propuesto (requiere aprobación del PO) · **Fecha:** 08/12/2026
+**Estado:** Aceptado por el PO el 13/12/2026, después de integrarse · **Fecha:** 08/12/2026
 
 ## Contexto
 
