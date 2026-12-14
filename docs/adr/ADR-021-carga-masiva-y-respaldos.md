@@ -1,6 +1,6 @@
 # ADR-021 · Carga masiva del catálogo, exportaciones y respaldos
 
-**Estado:** Propuesto (requiere aprobación del PO) · **Fecha:** 09/12/2026
+**Estado:** Aceptado por el PO el 13/12/2026, después de integrarse · **Fecha:** 09/12/2026
 
 ## Contexto
 

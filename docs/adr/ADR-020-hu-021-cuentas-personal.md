@@ -1,6 +1,6 @@
 # ADR-020 · HU-021 Cuentas del personal, propuesta para el Sprint 4
 
-**Estado:** Propuesto (requiere aprobación del PO) · **Fecha:** 20/11/2026
+**Estado:** Aceptado por el PO el 13/12/2026, después de integrarse · **Fecha:** 20/11/2026
 
 ## Contexto
 El supuesto P-21 (`docs/decisiones.md`) dice que el seed crea el Administrador inicial y que **este crea los Bibliotecarios**, pero ninguna historia lo implementaba (RF-19 y HU-021 seguían como candidatas). Para preparar la prueba de humo del Sprint 3 hubo que insertar un Bibliotecario con SQL en producción: sin esta función, el sistema no se puede operar sin acceso a la BD.
